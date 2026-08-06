@@ -98,9 +98,13 @@ func TestDialerOpensAndReportsFailures(t *testing.T) {
 	}
 }
 
+func testOptions() options {
+	return options{listen: "127.0.0.1:0", gateway: "127.0.0.1:1", serverName: "localhost"}
+}
+
 func TestRunReportsAnUnusableConfiguration(t *testing.T) {
 	t.Run("invalid window range", func(t *testing.T) {
-		err := run(discardLogger(), "127.0.0.1:0", "127.0.0.1:1", "localhost", "", false, 0,
+		err := run(discardLogger(), testOptions(),
 			flowFlagsFor(t, "-min-window", "2MiB", "-max-window", "1MiB"))
 		if err == nil {
 			t.Fatal("an invalid window range must be reported")
@@ -112,9 +116,9 @@ func TestRunReportsAnUnusableConfiguration(t *testing.T) {
 		if err := os.WriteFile(path, []byte("not a certificate"), 0o600); err != nil {
 			t.Fatalf("write: %v", err)
 		}
-		err := run(discardLogger(), "127.0.0.1:0", "127.0.0.1:1", "localhost", path, false, 0,
-			flowFlagsFor(t))
-		if err == nil {
+		opts := testOptions()
+		opts.caFile = path
+		if err := run(discardLogger(), opts, flowFlagsFor(t)); err == nil {
 			t.Fatal("an unusable CA file must be reported")
 		}
 	})
@@ -130,7 +134,10 @@ func TestRunReportsAnUnusableConfiguration(t *testing.T) {
 		address := l.Addr().String()
 		_ = l.Close()
 
-		err = run(discardLogger(), "127.0.0.1:0", address, "localhost", "", true, 0, flowFlagsFor(t))
+		opts := testOptions()
+		opts.gateway = address
+		opts.insecure = true
+		err = run(discardLogger(), opts, flowFlagsFor(t))
 		if err == nil {
 			t.Fatal("an unreachable gateway must be reported")
 		}
@@ -139,4 +146,89 @@ func TestRunReportsAnUnusableConfiguration(t *testing.T) {
 			t.Fatalf("error = %v, want a dial failure", err)
 		}
 	})
+}
+
+func TestListenerFixesTheBufferOfAcceptedConnections(t *testing.T) {
+	base, err := testutil.ListenLocal()
+	if errors.Is(err, testutil.ErrListenNotPermitted) {
+		t.Skipf("skipping: %v", err)
+	}
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	wrapped := listener{Listener: base, bufferSize: 32 << 10}
+
+	accepted := make(chan net.Conn, 1)
+	errs := make(chan error, 1)
+	go func() {
+		conn, err := wrapped.Accept()
+		if err != nil {
+			errs <- err
+			return
+		}
+		accepted <- conn
+	}()
+
+	client, err := net.Dial("tcp", base.Addr().String())
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer client.Close()
+
+	select {
+	case conn := <-accepted:
+		defer conn.Close()
+		if _, ok := conn.(*net.TCPConn); !ok {
+			t.Fatalf("accepted connection has type %T", conn)
+		}
+		if _, err := client.Write([]byte("payload")); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		buf := make([]byte, 7)
+		if err := conn.SetReadDeadline(time.Now().Add(2 * time.Second)); err != nil {
+			t.Fatalf("set deadline: %v", err)
+		}
+		if _, err := io.ReadFull(conn, buf); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		if string(buf) != "payload" {
+			t.Fatalf("payload = %q, want %q", buf, "payload")
+		}
+	case err := <-errs:
+		t.Fatalf("accept: %v", err)
+	}
+
+	_ = base.Close()
+	if _, err := wrapped.Accept(); err == nil {
+		t.Fatal("a closed listener must report an error")
+	}
+}
+
+func TestListenerWithoutASizeLeavesTheConnectionAlone(t *testing.T) {
+	base, err := testutil.ListenLocal()
+	if errors.Is(err, testutil.ErrListenNotPermitted) {
+		t.Skipf("skipping: %v", err)
+	}
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer base.Close()
+	wrapped := listener{Listener: base}
+
+	go func() {
+		conn, err := net.Dial("tcp", base.Addr().String())
+		if err == nil {
+			defer conn.Close()
+			time.Sleep(50 * time.Millisecond)
+		}
+	}()
+
+	conn, err := wrapped.Accept()
+	if err != nil {
+		t.Fatalf("accept: %v", err)
+	}
+	defer conn.Close()
+	if _, ok := conn.(*net.TCPConn); !ok {
+		t.Fatalf("accepted connection has type %T", conn)
+	}
 }

@@ -2,10 +2,12 @@ package workload
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"math/rand/v2"
+	"net"
 	"net/http"
 	"strconv"
 	"sync"
@@ -107,11 +109,15 @@ func (r *Runner) runTask(ctx context.Context, state *runState, task *Task, index
 		r.runSeries(ctx, state, task, rng, true)
 	case KindBursty:
 		r.runBursty(ctx, state, task)
+	case KindSlowDownload:
+		r.runSlowDownload(ctx, state, task)
+	case KindSinkRate:
+		r.runSinkRate(ctx, state, task)
 	}
 }
 
 // operation times one application operation and records it.
-func (r *Runner) operation(state *runState, task *Task, sequence int, fn func() (int64, error)) error {
+func (r *Runner) operation(ctx context.Context, state *runState, task *Task, sequence int, fn func() (int64, error)) error {
 	begin := time.Now()
 	n, err := fn()
 	rec := Record{
@@ -123,7 +129,10 @@ func (r *Runner) operation(state *runState, task *Task, sequence int, fn func() 
 		DurationUS: time.Since(begin).Microseconds(),
 		Bytes:      n,
 	}
-	if err != nil {
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) &&
+		(errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || errors.Is(err, net.ErrClosed)) {
+		rec.Censored = true
+	} else if err != nil {
 		rec.Error = err.Error()
 		r.Logger.Warn("workload operation failed",
 			"task", task.Name, "sequence", sequence, "error", err)
@@ -136,7 +145,7 @@ func (r *Runner) runBulk(ctx context.Context, state *runState, task *Task) {
 	client := r.client(false)
 	defer client.CloseIdleConnections()
 
-	_ = r.operation(state, task, 0, func() (int64, error) {
+	_ = r.operation(ctx, state, task, 0, func() (int64, error) {
 		return r.get(ctx, client, task.url())
 	})
 }
@@ -145,7 +154,7 @@ func (r *Runner) runUpload(ctx context.Context, state *runState, task *Task) {
 	client := r.client(false)
 	defer client.CloseIdleConnections()
 
-	_ = r.operation(state, task, 0, func() (int64, error) {
+	_ = r.operation(ctx, state, task, 0, func() (int64, error) {
 		body := newPayloadReader(ctx, int64(task.Bytes), task.Rate)
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, task.url(), body)
 		if err != nil {
@@ -168,10 +177,51 @@ func (r *Runner) runUpload(ctx context.Context, state *runState, task *Task) {
 	})
 }
 
+func (r *Runner) runSlowDownload(ctx context.Context, state *runState, task *Task) {
+	client := r.client(false)
+	defer client.CloseIdleConnections()
+
+	_ = r.operation(ctx, state, task, 0, func() (int64, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, task.url(), nil)
+		if err != nil {
+			return 0, err
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return 0, err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return 0, fmt.Errorf("workload: slow download answered %s", resp.Status)
+		}
+
+		started := time.Now()
+		buf := make([]byte, int(task.ReadChunk))
+		var received int64
+		for received < int64(task.Bytes) {
+			n, err := resp.Body.Read(buf)
+			received += int64(n)
+			if err == io.EOF && received == int64(task.Bytes) {
+				return received, nil
+			}
+			if err != nil {
+				return received, err
+			}
+			if received >= int64(task.Bytes) {
+				return received, nil
+			}
+			if n > 0 && !sleep(ctx, task.readDelay(time.Since(started))) {
+				return received, ctx.Err()
+			}
+		}
+		return received, nil
+	})
+}
+
 // runSink writes to the slow receiver over a raw connection. A zero size means
 // "until the run ends", which is the normal way this task finishes.
 func (r *Runner) runSink(ctx context.Context, state *runState, task *Task) {
-	_ = r.operation(state, task, 0, func() (int64, error) {
+	_ = r.operation(ctx, state, task, 0, func() (int64, error) {
 		conn, err := r.Dialer.DialContext(ctx, "tcp", task.Target)
 		if err != nil {
 			return 0, err
@@ -192,8 +242,8 @@ func (r *Runner) runSink(ctx context.Context, state *runState, task *Task) {
 			n, err := conn.Write(block)
 			sent += int64(n)
 			if err != nil {
-				if limit == 0 && ctx.Err() != nil {
-					return sent, nil
+				if ctx.Err() != nil {
+					return sent, ctx.Err()
 				}
 				return sent, err
 			}
@@ -204,8 +254,8 @@ func (r *Runner) runSink(ctx context.Context, state *runState, task *Task) {
 				break
 			}
 		}
-		if limit == 0 && ctx.Err() != nil {
-			return sent, nil
+		if ctx.Err() != nil {
+			return sent, ctx.Err()
 		}
 		return sent, nil
 	})
@@ -226,7 +276,7 @@ func (r *Runner) runSeries(ctx context.Context, state *runState, task *Task, rng
 		if ctx.Err() != nil {
 			return
 		}
-		_ = r.operation(state, task, i+1, func() (int64, error) {
+		_ = r.operation(ctx, state, task, i+1, func() (int64, error) {
 			return r.get(ctx, client, target)
 		})
 	}
@@ -235,7 +285,7 @@ func (r *Runner) runSeries(ctx context.Context, state *runState, task *Task, rng
 func (r *Runner) runBursty(ctx context.Context, state *runState, task *Task) {
 	conn, err := r.Dialer.DialContext(ctx, "tcp", task.Target)
 	if err != nil {
-		_ = r.operation(state, task, 1, func() (int64, error) { return 0, err })
+		_ = r.operation(ctx, state, task, 1, func() (int64, error) { return 0, err })
 		return
 	}
 	defer conn.Close()
@@ -244,7 +294,7 @@ func (r *Runner) runBursty(ctx context.Context, state *runState, task *Task) {
 
 	chunk := testutil.Payload(chunkSize, r.Scenario.Seed)
 	for i, burst := range task.Bursts {
-		err := r.operation(state, task, i+1, func() (int64, error) {
+		err := r.operation(ctx, state, task, i+1, func() (int64, error) {
 			return writeN(conn, chunk, int64(burst.Bytes))
 		})
 		if err != nil {
@@ -254,6 +304,40 @@ func (r *Runner) runBursty(ctx context.Context, state *runState, task *Task) {
 			return
 		}
 	}
+}
+
+// runSinkRate changes the receiver's rate in the middle of the run. It dials
+// the control endpoint directly, never through the proxy: the rate change is
+// part of the experiment setup and must not appear as a stream in the run it
+// is changing.
+func (r *Runner) runSinkRate(ctx context.Context, state *runState, task *Task) {
+	client := &http.Client{
+		Transport: &http.Transport{
+			DialContext:       (&net.Dialer{Timeout: r.Dialer.Timeout}).DialContext,
+			DisableKeepAlives: true,
+		},
+	}
+	defer client.CloseIdleConnections()
+
+	_ = r.operation(ctx, state, task, 0, func() (int64, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, task.url(), nil)
+		if err != nil {
+			return 0, err
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return 0, err
+		}
+		defer resp.Body.Close()
+		n, err := io.Copy(io.Discard, resp.Body)
+		if err != nil {
+			return n, err
+		}
+		if resp.StatusCode != http.StatusOK {
+			return n, fmt.Errorf("workload: rate control answered %s", resp.Status)
+		}
+		return n, nil
+	})
 }
 
 // get performs one request and reads the whole body, because an operation is
@@ -378,15 +462,28 @@ func (t *Task) url() string {
 	path := t.Path
 	if path == "" {
 		switch t.Kind {
-		case KindBulk:
+		case KindBulk, KindSlowDownload:
 			path = "/bulk?size=" + strconv.FormatUint(uint64(t.Bytes), 10)
 		case KindUpload:
 			path = "/upload"
+		case KindSinkRate:
+			path = "/rate?delay=" + time.Duration(*t.Delay).String()
 		default:
 			path = "/small?size=" + strconv.FormatUint(uint64(t.Bytes), 10)
 		}
 	}
 	return "http://" + t.Target + path
+}
+
+func (t *Task) readDelay(elapsed time.Duration) time.Duration {
+	delay := time.Duration(t.ReadPhases[0].Delay)
+	for i := 1; i < len(t.ReadPhases); i++ {
+		if elapsed < time.Duration(t.ReadPhases[i].After) {
+			break
+		}
+		delay = time.Duration(t.ReadPhases[i].Delay)
+	}
+	return delay
 }
 
 // newRNG returns the pause generator of one task. Deriving it from the

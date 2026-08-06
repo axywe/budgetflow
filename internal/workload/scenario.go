@@ -39,7 +39,15 @@ const (
 	KindInteractive Kind = "interactive"
 	// KindBursty writes bursts separated by pauses over a raw connection.
 	KindBursty Kind = "bursty"
+	// KindSlowDownload reads one HTTP response slowly on a held connection.
+	KindSlowDownload Kind = "slow-download"
+	// KindSinkRate changes the rate of the slow receiver during the run. It is
+	// an experiment control action rather than load, so it never goes through
+	// the tunnel.
+	KindSinkRate Kind = "sink-rate"
 )
+
+const maxReadChunk ByteSize = 1 << 20
 
 // Duration is a time.Duration written with an explicit unit, for example
 // "1500ms". A bare number is rejected: an ambiguous unit in a scenario file
@@ -113,6 +121,12 @@ type Burst struct {
 	Pause Duration `json:"pause,omitempty"`
 }
 
+// ReadPhase changes a slow download's pause at an offset from the task start.
+type ReadPhase struct {
+	After Duration `json:"after"`
+	Delay Duration `json:"delay"`
+}
+
 // Task is one load generator started at a fixed offset from the beginning of
 // the run.
 type Task struct {
@@ -133,6 +147,14 @@ type Task struct {
 	// MinPause and MaxPause bound the randomised pause between operations.
 	MinPause Duration `json:"min_pause,omitempty"`
 	MaxPause Duration `json:"max_pause,omitempty"`
+
+	// Delay is the receiver pause a sink-rate task installs. It is a pointer so
+	// that an explicit "0s", which means full speed, is distinguishable from a
+	// forgotten field.
+	Delay *Duration `json:"delay,omitempty"`
+
+	ReadChunk  ByteSize    `json:"read_chunk,omitempty"`
+	ReadPhases []ReadPhase `json:"read_phases,omitempty"`
 
 	Bursts []Burst `json:"bursts,omitempty"`
 }
@@ -263,6 +285,37 @@ func (t *Task) validate(runFor Duration) error {
 			if b.Pause < 0 {
 				return fail("burst %d has a negative pause", i)
 			}
+		}
+	case KindSlowDownload:
+		if t.Bytes == 0 {
+			return fail("slow-download needs a transfer size")
+		}
+		if t.ReadChunk == 0 || t.ReadChunk > maxReadChunk {
+			return fail("read_chunk must be between 1 byte and %d bytes", maxReadChunk)
+		}
+		if len(t.ReadPhases) == 0 {
+			return fail("slow-download needs at least one read phase")
+		}
+		if t.ReadPhases[0].After != 0 {
+			return fail("the first read phase must start at 0s")
+		}
+		for i, phase := range t.ReadPhases {
+			if phase.Delay < 0 {
+				return fail("read phase %d has a negative delay", i)
+			}
+			if phase.After < 0 || t.Start+phase.After >= runFor {
+				return fail("read phase %d is outside the run", i)
+			}
+			if i > 0 && phase.After <= t.ReadPhases[i-1].After {
+				return fail("read phase %d is not after phase %d", i, i-1)
+			}
+		}
+	case KindSinkRate:
+		if t.Delay == nil {
+			return fail("sink-rate needs an explicit delay, for example \"0s\"")
+		}
+		if *t.Delay < 0 {
+			return fail("sink-rate delay is negative")
 		}
 	default:
 		return fmt.Errorf("%w %q in task %q", ErrUnknownKind, t.Kind, t.Name)

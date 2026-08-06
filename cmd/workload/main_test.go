@@ -197,6 +197,89 @@ func TestCommittedScenariosAreValid(t *testing.T) {
 	}
 }
 
+func TestContentionScenariosShareAReceiveDirection(t *testing.T) {
+	tests := []struct {
+		file  string
+		tasks []string
+	}{
+		{file: "02-fast-slow.json", tasks: []string{"fast", "slow"}},
+		{file: "03-main.json", tasks: []string{"bulk", "slow-download", "interactive"}},
+		{file: "04-short-http.json", tasks: []string{"bulk", "slow-download", "small-4k", "small-32k"}},
+		{file: "05-sudden-stop.json", tasks: []string{"stopper", "competitor"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.file, func(t *testing.T) {
+			s, err := workload.LoadScenario(filepath.Join("..", "..", "experiments", "scenarios", tc.file))
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			byName := make(map[string]workload.Task, len(s.Tasks))
+			for _, task := range s.Tasks {
+				byName[task.Name] = task
+			}
+			var direction string
+			for _, name := range tc.tasks {
+				task, ok := byName[name]
+				if !ok {
+					t.Fatalf("scenario has no task %q", name)
+				}
+				got := receiveDirection(task.Kind)
+				if got == "" {
+					t.Fatalf("task %q kind %q has no payload receive direction", name, task.Kind)
+				}
+				if direction == "" {
+					direction = got
+				} else if got != direction {
+					t.Errorf("task %q receives at %s, want %s with the other contending tasks", name, got, direction)
+				}
+			}
+		})
+	}
+}
+
+func TestMainScenarioCanExhaustThePilotBudget(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "experiments", "configs", "policies.json"))
+	if err != nil {
+		t.Fatalf("read policies: %v", err)
+	}
+	var cfg struct {
+		BudgetBytes    uint64 `json:"budget_bytes"`
+		MaxWindowBytes uint64 `json:"max_window_bytes"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("decode policies: %v", err)
+	}
+	if cfg.BudgetBytes == 0 || cfg.MaxWindowBytes == 0 {
+		t.Fatalf("invalid policy config: %+v", cfg)
+	}
+
+	s, err := workload.LoadScenario(filepath.Join("..", "..", "experiments", "scenarios", "03-main.json"))
+	if err != nil {
+		t.Fatalf("load main scenario: %v", err)
+	}
+	var agentStreams uint64
+	for _, task := range s.Tasks {
+		if receiveDirection(task.Kind) == "agent" {
+			agentStreams++
+		}
+	}
+	if commitment := agentStreams * cfg.MaxWindowBytes; commitment <= cfg.BudgetBytes {
+		t.Fatalf("static-large commitment = %d with budget %d; the main scenario cannot exhaust M",
+			commitment, cfg.BudgetBytes)
+	}
+}
+
+func receiveDirection(kind workload.Kind) string {
+	switch kind {
+	case workload.KindBulk, workload.KindSlowDownload, workload.KindRequests, workload.KindInteractive:
+		return "agent"
+	case workload.KindUpload, workload.KindSink, workload.KindBursty:
+		return "gateway"
+	default:
+		return ""
+	}
+}
+
 func TestFailureErrorTolerantOfPartialFailures(t *testing.T) {
 	records := []workload.Record{
 		{Task: "a", Error: "refused"},

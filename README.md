@@ -99,6 +99,7 @@ an announced limit is never lowered.
 cmd/agent          SOCKS5 front end, client side of the tunnel
 cmd/gateway        server side of the tunnel, dials the target servers
 cmd/workload       scenario driven load generator, measures completion times
+cmd/runcheck       pilot validity, contention, goodput and CPU gates
 cmd/slow-sink      reproducible slow receiver
 cmd/demo-server    bulk, short object and upload endpoints
 
@@ -109,6 +110,7 @@ internal/scheduler round-robin writer and the priority control queue
 internal/socks5    SOCKS5 CONNECT front end
 internal/telemetry JSON Lines event log and control plane counters
 internal/workload  scenario model, SOCKS5 client, load driver, run records
+internal/analysis  run validity checks and experimental measurements
 internal/testutil  fake clock, controllable writers, workload helpers
 internal/cli       flags shared by the agent and the gateway
 
@@ -164,19 +166,21 @@ curl -x socks5h://127.0.0.1:1080 -o /dev/null "http://127.0.0.1:9080/bulk?size=6
 Manually:
 
 ```sh
-./bin/gateway -listen 127.0.0.1:8443 -policy adaptive -socket-buffer 65536 -events gw.jsonl
+./bin/gateway -listen 127.0.0.1:8443 -policy adaptive -budget 2MiB -socket-buffer 65536 -events gw.jsonl
 ./bin/agent   -listen 127.0.0.1:1080 -gateway 127.0.0.1:8443 \
               -ca .tls/gateway-cert.pem -server-name localhost \
-              -policy adaptive -events agent.jsonl -status 1s
+              -policy adaptive -budget 2MiB -socket-buffer 65536 \
+              -events agent.jsonl -status 1s
 ```
 
 Both endpoints accept the same parameter flags: `-budget`, `-min-window`,
 `-max-window`, `-frame`, `-growth-gate`, `-slow-delay`, `-slow-rtt-factor`,
-`-idle-timeout`. Sizes accept binary suffixes, for example `-budget 4MiB`.
+`-idle-timeout`. Sizes accept binary suffixes, for example `-budget 2MiB`.
 
 The pre-registered parameter set is `Q = 16 KiB`, `W_min = 4Q = 64 KiB`,
-`M = 4 MiB`, `W_max = M/4 = 1 MiB`, update threshold `50%`, growth gate two
-epochs.
+pilot candidate `M = 2 MiB`, `W_max = 1 MiB`, update threshold `50%`, growth
+gate two epochs. The pilot freezes `M`; a baseline must emit
+`CONNECTION_BLOCKED`, otherwise it did not exercise the shared budget.
 
 ## Measurement
 
@@ -184,6 +188,16 @@ epochs.
 `experiments/analysis/README.md` for the fields and the metrics derived from
 them. `-status 1s` prints periodic snapshots of the receive state, the per
 stream metrics and the control plane counters.
+
+Agent and gateway have independent receive budgets. A scenario that claims
+cross-stream contention must put the competing payloads in one direction. The
+main scenario uses bulk, slow and interactive response streams terminating at
+the agent; committed scenario tests enforce this property.
+
+`runcheck` validates a pilot from its scenario, workload records, both event
+logs and whole-host CPU samples. It exits non-zero for absent connection
+contention, failed operations, flow-control violations, implausible goodput or
+sustained CPU pressure while preserving a JSON report with the reasons.
 
 ## Security notes
 

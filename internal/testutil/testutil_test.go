@@ -156,6 +156,43 @@ func TestShortWriterStopsAtItsBudget(t *testing.T) {
 	}
 }
 
+func TestServeSlowSinkFollowsADynamicDelay(t *testing.T) {
+	l, err := ListenLocal()
+	if errors.Is(err, ErrListenNotPermitted) {
+		t.Skipf("skipping: %v", err)
+	}
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer l.Close()
+
+	var asked atomic.Int64
+	go func() {
+		_ = ServeSlowSink(l, SlowSinkConfig{
+			ChunkSize: 128,
+			Delay:     time.Hour, // must be ignored while DelayFn is set
+			DelayFn:   func() time.Duration { asked.Add(1); return 0 },
+		}, nil)
+	}()
+
+	conn, err := net.Dial("tcp", l.Addr().String())
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write(make([]byte, 512)); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for asked.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if asked.Load() == 0 {
+		t.Fatal("DelayFn was never consulted; the rate cannot be changed during a run")
+	}
+}
+
 func TestServeSlowSinkReadsAtABoundedRate(t *testing.T) {
 	l, err := ListenLocal()
 	if errors.Is(err, ErrListenNotPermitted) {

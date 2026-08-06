@@ -5,7 +5,13 @@
   "duration": "90s",
   "tasks": [
     {"name": "bulk", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "512MiB"},
-    {"name": "slow-upload", "kind": "sink", "start": "5s", "target": "127.0.0.1:9101"},
+    {"name": "slow-download", "kind": "slow-download", "start": "5s", "target": "127.0.0.1:9080",
+     "bytes": "512MiB", "read_chunk": "16KiB",
+     "read_phases": [
+       {"after": "0s", "delay": "50ms"},
+       {"after": "35s", "delay": "200ms"},
+       {"after": "55s", "delay": "50ms"}
+     ]},
     {"name": "interactive", "kind": "interactive", "start": "10s", "target": "127.0.0.1:9080",
      "bytes": "4KiB", "count": 60, "min_pause": "500ms", "max_pause": "1500ms"}
   ]

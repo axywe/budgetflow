@@ -229,6 +229,133 @@ func TestScenarioValidateNamesTheOffendingTask(t *testing.T) {
 	}
 }
 
+func TestParseScenarioSinkRate(t *testing.T) {
+	const body = `{"name":"rates","seed":1,"duration":"90s","tasks":[
+	  {"name":"slow-down","kind":"sink-rate","start":"40s","target":"127.0.0.1:9102","delay":"200ms"},
+	  {"name":"speed-up","kind":"sink-rate","start":"60s","target":"127.0.0.1:9102","delay":"0s"}]}`
+
+	s, err := ParseScenario(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if s.Tasks[0].Delay == nil || time.Duration(*s.Tasks[0].Delay) != 200*time.Millisecond {
+		t.Errorf("first delay = %v, want 200ms", s.Tasks[0].Delay)
+	}
+	// An explicit zero must survive; it is how the receiver is sped up again.
+	if s.Tasks[1].Delay == nil || time.Duration(*s.Tasks[1].Delay) != 0 {
+		t.Errorf("second delay = %v, want an explicit 0s", s.Tasks[1].Delay)
+	}
+}
+
+func TestParseScenarioSlowDownload(t *testing.T) {
+	const body = `{"name":"same-direction","seed":1,"duration":"90s","tasks":[
+	  {"name":"slow","kind":"slow-download","start":"5s","target":"127.0.0.1:9080",
+	   "bytes":"512MiB","read_chunk":"16KiB","read_phases":[
+	     {"after":"0s","delay":"50ms"},
+	     {"after":"35s","delay":"200ms"},
+	     {"after":"55s","delay":"50ms"}
+	   ]}]}`
+
+	s, err := ParseScenario(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	task := s.Tasks[0]
+	if task.Kind != KindSlowDownload {
+		t.Errorf("kind = %q, want %q", task.Kind, KindSlowDownload)
+	}
+	if task.ReadChunk != 16<<10 {
+		t.Errorf("read chunk = %d, want %d", task.ReadChunk, 16<<10)
+	}
+	if len(task.ReadPhases) != 3 {
+		t.Fatalf("read phases = %d, want 3", len(task.ReadPhases))
+	}
+	if got := time.Duration(task.ReadPhases[1].Delay); got != 200*time.Millisecond {
+		t.Errorf("second delay = %s, want 200ms", got)
+	}
+}
+
+func TestScenarioValidateSlowDownload(t *testing.T) {
+	valid := func() Task {
+		return Task{
+			Name: "slow", Kind: KindSlowDownload, Target: "h:1",
+			Bytes: 1 << 20, ReadChunk: 16 << 10,
+			ReadPhases: []ReadPhase{{}, {After: Duration(time.Second), Delay: Duration(50 * time.Millisecond)}},
+		}
+	}
+
+	tests := []struct {
+		name   string
+		mutate func(*Task)
+		want   error
+	}{
+		{name: "valid", mutate: func(*Task) {}},
+		{name: "no size", mutate: func(task *Task) { task.Bytes = 0 }, want: ErrInvalidScenario},
+		{name: "no chunk", mutate: func(task *Task) { task.ReadChunk = 0 }, want: ErrInvalidScenario},
+		{name: "oversized chunk", mutate: func(task *Task) { task.ReadChunk = 2 << 20 }, want: ErrInvalidScenario},
+		{name: "no phases", mutate: func(task *Task) { task.ReadPhases = nil }, want: ErrInvalidScenario},
+		{name: "first phase late", mutate: func(task *Task) { task.ReadPhases[0].After = Duration(time.Second) }, want: ErrInvalidScenario},
+		{name: "negative delay", mutate: func(task *Task) { task.ReadPhases[0].Delay = Duration(-time.Millisecond) }, want: ErrInvalidScenario},
+		{name: "phases unordered", mutate: func(task *Task) { task.ReadPhases[1].After = 0 }, want: ErrInvalidScenario},
+		{name: "phase after run", mutate: func(task *Task) { task.ReadPhases[1].After = Duration(10 * time.Second) }, want: ErrInvalidScenario},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			task := valid()
+			tc.mutate(&task)
+			s := &Scenario{Name: "s", Duration: Duration(10 * time.Second), Tasks: []Task{task}}
+			err := s.Validate()
+			switch {
+			case tc.want == nil && err != nil:
+				t.Fatalf("validate = %v, want nil", err)
+			case tc.want != nil && !errors.Is(err, tc.want):
+				t.Fatalf("validate = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestScenarioValidateSinkRate(t *testing.T) {
+	delayOf := func(d time.Duration) *Duration { v := Duration(d); return &v }
+
+	tests := []struct {
+		name string
+		task Task
+		want error
+	}{
+		{
+			name: "valid",
+			task: Task{Name: "r", Kind: KindSinkRate, Target: "h:1", Delay: delayOf(200 * time.Millisecond)},
+		},
+		{
+			name: "explicit zero is full speed",
+			task: Task{Name: "r", Kind: KindSinkRate, Target: "h:1", Delay: delayOf(0)},
+		},
+		{
+			name: "missing delay",
+			task: Task{Name: "r", Kind: KindSinkRate, Target: "h:1"},
+			want: ErrInvalidScenario,
+		},
+		{
+			name: "negative delay",
+			task: Task{Name: "r", Kind: KindSinkRate, Target: "h:1", Delay: delayOf(-time.Second)},
+			want: ErrInvalidScenario,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Scenario{Name: "s", Duration: Duration(10 * time.Second), Tasks: []Task{tc.task}}
+			err := s.Validate()
+			switch {
+			case tc.want == nil && err != nil:
+				t.Fatalf("validate = %v, want nil", err)
+			case tc.want != nil && !errors.Is(err, tc.want):
+				t.Fatalf("validate = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestSetTargetHost(t *testing.T) {
 	s, err := ParseScenario(strings.NewReader(validScenario))
 	if err != nil {

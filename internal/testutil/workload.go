@@ -24,6 +24,9 @@ type SlowSinkConfig struct {
 	ChunkSize int
 	// Delay is the pause after every read.
 	Delay time.Duration
+	// DelayFn overrides Delay for each read, so that a scenario can change the
+	// receiver's rate in the middle of a run.
+	DelayFn func() time.Duration
 }
 
 // ServeSlowSink accepts connections and reads them at the configured rate.
@@ -32,6 +35,10 @@ type SlowSinkConfig struct {
 func ServeSlowSink(l net.Listener, cfg SlowSinkConfig, onBytes func(n int)) error {
 	if cfg.ChunkSize <= 0 {
 		cfg.ChunkSize = 16 << 10
+	}
+	delay := func() time.Duration { return cfg.Delay }
+	if cfg.DelayFn != nil {
+		delay = cfg.DelayFn
 	}
 	for {
 		conn, err := l.Accept()
@@ -49,8 +56,8 @@ func ServeSlowSink(l net.Listener, cfg SlowSinkConfig, onBytes func(n int)) erro
 				if err != nil {
 					return
 				}
-				if cfg.Delay > 0 {
-					time.Sleep(cfg.Delay)
+				if d := delay(); d > 0 {
+					time.Sleep(d)
 				}
 			}
 		}()

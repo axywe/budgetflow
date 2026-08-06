@@ -67,7 +67,7 @@ func TestSummarize(t *testing.T) {
 		{Task: "req", Kind: string(KindRequests), DurationUS: 100, Bytes: 100},
 		{Task: "req", Kind: string(KindRequests), DurationUS: 200, Bytes: 100},
 		{Task: "req", Kind: string(KindRequests), DurationUS: 900, Error: "timeout"},
-		{Task: "bulk", Kind: string(KindBulk), DurationUS: 1000, Bytes: 1 << 20},
+		{Task: "bulk", Kind: string(KindBulk), DurationUS: 1000, Bytes: 1 << 20, Censored: true},
 	}
 
 	got := Summarize(records)
@@ -99,6 +99,13 @@ func TestSummarize(t *testing.T) {
 	if req.MaxUS != 300 {
 		t.Errorf("max = %d, want 300", req.MaxUS)
 	}
+	bulk := got[0]
+	if bulk.Censored != 1 || bulk.Errors != 0 {
+		t.Errorf("bulk summary = %+v, want one censored operation and no failure", bulk)
+	}
+	if bulk.MedianUS != 0 {
+		t.Errorf("bulk median = %d, want no completion-time percentile for censored data", bulk.MedianUS)
+	}
 }
 
 func TestSummarizeWithoutSuccessfulOperations(t *testing.T) {
@@ -115,9 +122,9 @@ func TestSummarizeWithoutSuccessfulOperations(t *testing.T) {
 }
 
 func TestSummaryString(t *testing.T) {
-	s := TaskSummary{Task: "bulk", Kind: string(KindBulk), Count: 1, Bytes: 1 << 20, MedianUS: int64(time.Second / time.Microsecond)}
+	s := TaskSummary{Task: "bulk", Kind: string(KindBulk), Count: 1, Censored: 1, Bytes: 1 << 20, MedianUS: int64(time.Second / time.Microsecond)}
 	text := s.String()
-	for _, want := range []string{"bulk", "1"} {
+	for _, want := range []string{"bulk", "censored=1"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("summary %q missing %q", text, want)
 		}

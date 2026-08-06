@@ -126,14 +126,19 @@ func TestRegisterFlowUsesThePreRegisteredDefaults(t *testing.T) {
 	}
 	defer recorder.Close()
 
-	if cfg.Flow.MemoryBudget != 4<<20 || cfg.Flow.MinWindow != 64<<10 || cfg.Flow.MaxWindow != 1<<20 {
+	if cfg.Flow.MemoryBudget != 2<<20 || cfg.Flow.MinWindow != 64<<10 || cfg.Flow.MaxWindow != 1<<20 {
 		t.Fatalf("defaults: %+v", cfg.Flow)
 	}
 	if cfg.MaxDataFrame != 16<<10 {
 		t.Fatalf("default frame size = %d, want 16 KiB", cfg.MaxDataFrame)
 	}
-	if cfg.Flow.MaxWindow*4 != cfg.Flow.MemoryBudget {
-		t.Fatalf("W_max must stay at M/4: %d vs %d", cfg.Flow.MaxWindow, cfg.Flow.MemoryBudget)
+	if cfg.Flow.MaxWindow >= cfg.Flow.MemoryBudget {
+		t.Fatalf("one stream can own the whole budget: W_max=%d M=%d",
+			cfg.Flow.MaxWindow, cfg.Flow.MemoryBudget)
+	}
+	if cfg.Flow.MaxWindow*3 <= cfg.Flow.MemoryBudget {
+		t.Fatalf("three large streams cannot contend: 3*W_max=%d M=%d",
+			cfg.Flow.MaxWindow*3, cfg.Flow.MemoryBudget)
 	}
 }
 

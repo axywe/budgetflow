@@ -170,6 +170,80 @@ func TestRunnerUploadSendsTheWholeBody(t *testing.T) {
 	}
 }
 
+func TestRunnerSlowDownloadReadsTheWholeObjectOnOneConnection(t *testing.T) {
+	srv := startTestServer(t)
+	records := runScenario(t, &Scenario{
+		Name:     "slow-download",
+		Duration: Duration(10 * time.Second),
+		Tasks: []Task{{
+			Name: "slow", Kind: KindSlowDownload, Target: srv.address,
+			Bytes: 64 << 10, ReadChunk: 16 << 10,
+			ReadPhases: []ReadPhase{{Delay: Duration(time.Millisecond)}},
+		}},
+	})
+
+	got := recordsOf(records, "slow")
+	if len(got) != 1 || got[0].Error != "" {
+		t.Fatalf("records = %+v, want one successful slow download", got)
+	}
+	if got[0].Bytes != 64<<10 {
+		t.Errorf("bytes = %d, want %d", got[0].Bytes, 64<<10)
+	}
+	if connections := srv.connections.Load(); connections != 1 {
+		t.Errorf("connections = %d, want one held stream", connections)
+	}
+}
+
+func TestRunnerMarksSlowDownloadCutOffByTheScenarioAsCensored(t *testing.T) {
+	srv := startTestServer(t)
+	records := runScenario(t, &Scenario{
+		Name:     "censored",
+		Duration: Duration(40 * time.Millisecond),
+		Tasks: []Task{{
+			Name: "slow", Kind: KindSlowDownload, Target: srv.address,
+			Bytes: 1 << 20, ReadChunk: 16 << 10,
+			ReadPhases: []ReadPhase{{Delay: Duration(20 * time.Millisecond)}},
+		}},
+	})
+
+	got := recordsOf(records, "slow")
+	if len(got) != 1 {
+		t.Fatalf("records = %d, want one", len(got))
+	}
+	if !got[0].Censored {
+		t.Fatalf("record = %+v, want a censored transfer", got[0])
+	}
+	if got[0].Error != "" {
+		t.Errorf("error = %q, want scenario expiry separated from failure", got[0].Error)
+	}
+	if got[0].Bytes == 0 || got[0].Bytes >= 1<<20 {
+		t.Errorf("bytes = %d, want a useful partial transfer", got[0].Bytes)
+	}
+}
+
+func TestReadDelayChangesAtConfiguredOffsets(t *testing.T) {
+	task := Task{ReadPhases: []ReadPhase{
+		{Delay: Duration(50 * time.Millisecond)},
+		{After: Duration(35 * time.Second), Delay: Duration(200 * time.Millisecond)},
+		{After: Duration(55 * time.Second), Delay: Duration(50 * time.Millisecond)},
+	}}
+	tests := []struct {
+		elapsed time.Duration
+		want    time.Duration
+	}{
+		{elapsed: 0, want: 50 * time.Millisecond},
+		{elapsed: 35*time.Second - 1, want: 50 * time.Millisecond},
+		{elapsed: 35 * time.Second, want: 200 * time.Millisecond},
+		{elapsed: 54 * time.Second, want: 200 * time.Millisecond},
+		{elapsed: 55 * time.Second, want: 50 * time.Millisecond},
+	}
+	for _, tc := range tests {
+		if got := task.readDelay(tc.elapsed); got != tc.want {
+			t.Errorf("delay at %s = %s, want %s", tc.elapsed, got, tc.want)
+		}
+	}
+}
+
 func TestRunnerRequestsUseOneConnectionPerOperation(t *testing.T) {
 	srv := startTestServer(t)
 	records := runScenario(t, &Scenario{
@@ -402,6 +476,60 @@ func TestRunnerReturnsContextError(t *testing.T) {
 	}
 }
 
+func TestRunnerSinkRateBypassesTheProxy(t *testing.T) {
+	l, err := testutil.ListenLocal()
+	if errors.Is(err, testutil.ErrListenNotPermitted) {
+		t.Skipf("listening not permitted: %v", err)
+	}
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+
+	queries := make(chan string, 2)
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		queries <- r.URL.RequestURI()
+		_, _ = io.WriteString(w, `{"delay":"200ms"}`)
+	})}
+	go func() { _ = srv.Serve(l) }()
+	t.Cleanup(func() { _ = srv.Close() })
+
+	delay := Duration(200 * time.Millisecond)
+	r := &Runner{
+		Scenario: &Scenario{
+			Name:     "rates",
+			Duration: Duration(5 * time.Second),
+			Tasks: []Task{{
+				Name: "slow-down", Kind: KindSinkRate, Target: l.Addr().String(), Delay: &delay,
+			}},
+		},
+		// A rate change is an experiment control action; routing it through the
+		// tunnel would add a stream to the run being measured.
+		Dialer: &Dialer{Proxy: "127.0.0.1:1", Timeout: 2 * time.Second},
+		Logger: slog.New(slog.DiscardHandler),
+	}
+	records, err := r.Run(context.Background())
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	got := recordsOf(records, "slow-down")
+	if len(got) != 1 {
+		t.Fatalf("records = %d, want 1", len(got))
+	}
+	if got[0].Error != "" {
+		t.Fatalf("error = %q, want none despite the unusable proxy", got[0].Error)
+	}
+
+	select {
+	case query := <-queries:
+		if query != "/rate?delay=200ms" {
+			t.Fatalf("request = %q, want /rate?delay=200ms", query)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the control endpoint was never reached")
+	}
+}
+
 func TestPace(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -486,6 +614,11 @@ func TestTaskURL(t *testing.T) {
 			name: "explicit path wins",
 			task: Task{Kind: KindBulk, Target: "h:80", Bytes: 1 << 20, Path: "/files/big.bin"},
 			want: "http://h:80/files/big.bin",
+		},
+		{
+			name: "sink rate",
+			task: Task{Kind: KindSinkRate, Target: "h:9102", Delay: func() *Duration { d := Duration(200 * time.Millisecond); return &d }()},
+			want: "http://h:9102/rate?delay=200ms",
 		},
 	}
 	for _, tc := range tests {

@@ -4,7 +4,7 @@
   "seed": 6,
   "duration": "60s",
   "tasks": [
-    {"name": "burst", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9101",
+    {"name": "burst", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9103",
      "bursts": [
        {"bytes": "64KiB", "pause": "2s"},
        {"bytes": "64KiB", "pause": "2s"},

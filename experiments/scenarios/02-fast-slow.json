@@ -5,6 +5,8 @@
   "duration": "60s",
   "tasks": [
     {"name": "fast", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "384MiB"},
-    {"name": "slow", "kind": "sink", "start": "0s", "target": "127.0.0.1:9101"}
+    {"name": "slow", "kind": "slow-download", "start": "0s", "target": "127.0.0.1:9080",
+     "bytes": "384MiB", "read_chunk": "16KiB",
+     "read_phases": [{"after": "0s", "delay": "50ms"}]}
   ]
 }

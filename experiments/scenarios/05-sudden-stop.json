@@ -4,11 +4,11 @@
   "seed": 5,
   "duration": "60s",
   "tasks": [
-    {"name": "stopper", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9101",
+    {"name": "stopper", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9103",
      "bursts": [
        {"bytes": "8MiB", "pause": "40s"},
        {"bytes": "256KiB"}
      ]},
-    {"name": "competitor", "kind": "bulk", "start": "20s", "target": "127.0.0.1:9080", "bytes": "192MiB"}
+    {"name": "competitor", "kind": "upload", "start": "20s", "target": "127.0.0.1:9080", "bytes": "192MiB"}
   ]
 }

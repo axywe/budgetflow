@@ -23,18 +23,25 @@ cleanup() {
     for pid in "${pids[@]:-}"; do
         kill "$pid" 2>/dev/null || true
     done
+  for pid in "${pids[@]:-}"; do
+    wait "$pid" 2>/dev/null || true
+  done
 }
 trap cleanup EXIT INT TERM
 
 "${root}/bin/demo-server" -listen 127.0.0.1:9080 &
 pids+=($!)
 
-"${root}/bin/slow-sink" -listen 127.0.0.1:9101 -chunk 16384 -delay 50ms &
+"${root}/bin/slow-sink" -listen 127.0.0.1:9101 -control 127.0.0.1:9102 -chunk 16384 -delay 50ms &
+pids+=($!)
+
+"${root}/bin/slow-sink" -listen 127.0.0.1:9103 -chunk 16384 -delay 0s &
 pids+=($!)
 
 "${root}/bin/gateway" \
     -listen 127.0.0.1:8443 \
     -policy "$policy" \
+  -budget 2MiB \
     -socket-buffer 65536 \
     -events "${out}/gateway.jsonl" \
     -status 1s >"${out}/gateway-status.jsonl" &
@@ -48,6 +55,8 @@ sleep 1
     -ca "${root}/.tls/gateway-cert.pem" \
     -server-name localhost \
     -policy "$policy" \
+    -budget 2MiB \
+    -socket-buffer 65536 \
     -events "${out}/agent.jsonl" \
     -status 1s >"${out}/agent-status.jsonl" &
 pids+=($!)
@@ -58,7 +67,8 @@ cat <<EOF
 testbed running with policy: ${policy}
   socks5 proxy   127.0.0.1:1080
   demo server    127.0.0.1:9080  (/bulk?size=, /small?size=, POST /upload)
-  slow sink      127.0.0.1:9101
+  slow sink      127.0.0.1:9101  (rate control on 127.0.0.1:9102)
+  fast sink      127.0.0.1:9103
   event logs     ${out}
 
 examples:

@@ -21,24 +21,37 @@ import (
 )
 
 func main() {
-	listen := flag.String("listen", "127.0.0.1:1080", "SOCKS5 listen address")
-	gateway := flag.String("gateway", "127.0.0.1:8443", "gateway address")
-	serverName := flag.String("server-name", "localhost", "expected TLS server name")
-	caFile := flag.String("ca", "", "PEM file with the certificate to trust")
-	insecure := flag.Bool("insecure", false, "skip TLS verification (testbed only)")
-	statusEvery := flag.Duration("status", 0, "print a state snapshot at this interval")
+	var opts options
+	flag.StringVar(&opts.listen, "listen", "127.0.0.1:1080", "SOCKS5 listen address")
+	flag.StringVar(&opts.gateway, "gateway", "127.0.0.1:8443", "gateway address")
+	flag.StringVar(&opts.serverName, "server-name", "localhost", "expected TLS server name")
+	flag.StringVar(&opts.caFile, "ca", "", "PEM file with the certificate to trust")
+	flag.BoolVar(&opts.insecure, "insecure", false, "skip TLS verification (testbed only)")
+	flag.IntVar(&opts.socketBuffer, "socket-buffer", 0,
+		"fix the buffers of the accepted SOCKS5 connections in bytes")
+	flag.DurationVar(&opts.statusEvery, "status", 0, "print a state snapshot at this interval")
 	flowFlags := cli.RegisterFlow(flag.CommandLine)
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	if err := run(logger, *listen, *gateway, *serverName, *caFile, *insecure, *statusEvery, flowFlags); err != nil {
+	if err := run(logger, opts, flowFlags); err != nil {
 		logger.Error("agent stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger, listen, gateway, serverName, caFile string,
-	insecure bool, statusEvery time.Duration, flowFlags *cli.FlowFlags) error {
+// options are the agent settings that are not flow-control parameters.
+type options struct {
+	listen       string
+	gateway      string
+	serverName   string
+	caFile       string
+	insecure     bool
+	socketBuffer int
+	statusEvery  time.Duration
+}
+
+func run(logger *slog.Logger, opts options, flowFlags *cli.FlowFlags) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -48,15 +61,15 @@ func run(logger *slog.Logger, listen, gateway, serverName, caFile string,
 	}
 	defer recorder.Close()
 
-	tlsCfg, err := cli.ClientTLS(caFile, serverName, insecure)
+	tlsCfg, err := cli.ClientTLS(opts.caFile, opts.serverName, opts.insecure)
 	if err != nil {
 		return err
 	}
-	if insecure {
+	if opts.insecure {
 		logger.Warn("TLS verification disabled; use only in the testbed")
 	}
 
-	raw, err := tls.Dial("tcp", gateway, tlsCfg)
+	raw, err := tls.Dial("tcp", opts.gateway, tlsCfg)
 	if err != nil {
 		return err
 	}
@@ -69,23 +82,44 @@ func run(logger *slog.Logger, listen, gateway, serverName, caFile string,
 	defer conn.Close()
 
 	logger.Info("tunnel established",
-		"gateway", gateway, "policy", conn.Policy(),
+		"gateway", opts.gateway, "policy", conn.Policy(),
 		"budget", cfg.Flow.MemoryBudget, "min_window", cfg.Flow.MinWindow,
 		"max_window", cfg.Flow.MaxWindow)
 
-	if statusEvery > 0 {
-		go printStatus(ctx, conn, statusEvery)
+	if opts.statusEvery > 0 {
+		go printStatus(ctx, conn, opts.statusEvery)
 	}
 
-	l, err := net.Listen("tcp", listen)
+	l, err := net.Listen("tcp", opts.listen)
 	if err != nil {
 		return err
 	}
 	defer l.Close()
-	logger.Info("socks5 listening", "address", l.Addr().String())
+	logger.Info("socks5 listening", "address", l.Addr().String(),
+		"socket_buffer", opts.socketBuffer)
 
 	srv := &socks5.Server{Dialer: dialer{conn: conn}, Logger: logger}
-	return srv.Serve(ctx, l)
+	return srv.Serve(ctx, listener{Listener: l, bufferSize: opts.socketBuffer})
+}
+
+// listener fixes the buffers of every accepted SOCKS5 connection. Consumption
+// is counted when the local socket accepts the bytes, so an auto-tuned buffer
+// here would release credit for data the application has not read yet.
+type listener struct {
+	net.Listener
+	bufferSize int
+}
+
+func (l listener) Accept() (net.Conn, error) {
+	conn, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	if tcp, ok := conn.(*net.TCPConn); ok && l.bufferSize > 0 {
+		_ = tcp.SetWriteBuffer(l.bufferSize)
+		_ = tcp.SetReadBuffer(l.bufferSize)
+	}
+	return conn, nil
 }
 
 // dialer adapts the tunnel to the SOCKS5 front end.

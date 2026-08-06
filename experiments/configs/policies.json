@@ -1,5 +1,5 @@
 {
-  "budget_bytes": 4194304,
+  "budget_bytes": 2097152,
   "min_window_bytes": 65536,
   "max_window_bytes": 1048576,
   "frame_bytes": 16384,

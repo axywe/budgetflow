@@ -29,7 +29,8 @@ type Record struct {
 	DurationUS int64 `json:"duration_us"`
 	Bytes      int64 `json:"bytes,omitempty"`
 
-	Error string `json:"error,omitempty"`
+	Censored bool   `json:"censored,omitempty"`
+	Error    string `json:"error,omitempty"`
 }
 
 // Recorder receives operation records. Implementations must be safe for
@@ -118,6 +119,7 @@ type TaskSummary struct {
 	Task     string `json:"task"`
 	Kind     string `json:"kind,omitempty"`
 	Count    int    `json:"count"`
+	Censored int    `json:"censored"`
 	Errors   int    `json:"errors"`
 	Bytes    int64  `json:"bytes"`
 	MedianUS int64  `json:"median_us"`
@@ -127,8 +129,8 @@ type TaskSummary struct {
 
 // String renders the summary as one console line.
 func (s TaskSummary) String() string {
-	return fmt.Sprintf("%-16s %-12s count=%d errors=%d bytes=%d median=%s p95=%s max=%s",
-		s.Task, s.Kind, s.Count, s.Errors, s.Bytes,
+	return fmt.Sprintf("%-16s %-12s count=%d censored=%d errors=%d bytes=%d median=%s p95=%s max=%s",
+		s.Task, s.Kind, s.Count, s.Censored, s.Errors, s.Bytes,
 		time.Duration(s.MedianUS)*time.Microsecond,
 		time.Duration(s.P95US)*time.Microsecond,
 		time.Duration(s.MaxUS)*time.Microsecond)
@@ -152,6 +154,10 @@ func Summarize(records []Record) []TaskSummary {
 		b.summary.Bytes += r.Bytes
 		if r.Error != "" {
 			b.summary.Errors++
+			continue
+		}
+		if r.Censored {
+			b.summary.Censored++
 			continue
 		}
 		b.durations = append(b.durations, r.DurationUS)

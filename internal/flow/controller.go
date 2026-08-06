@@ -87,7 +87,7 @@ type Config struct {
 // Q = 16 KiB, W_min = 4Q = 64 KiB, W_max = M/4 = 1 MiB, M = 4 MiB.
 func DefaultConfig() Config {
 	return Config{
-		MemoryBudget:    4 << 20,
+		MemoryBudget:    2 << 20,
 		MinWindow:       64 << 10,
 		MaxWindow:       1 << 20,
 		IdleTimeout:     time.Second,
