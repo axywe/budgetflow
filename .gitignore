@@ -2,6 +2,20 @@
 /bin/
 /dist/
 
+# Testbed access configuration and credentials. Never commit these.
+/deploy/*.env
+!/deploy/*.example.env
+/deploy/ssh/*
+!/deploy/ssh/.gitkeep
+/deploy/known_hosts
+
+# Private keys and certificates, wherever they land
+*.pem
+*.key
+id_rsa*
+id_ecdsa*
+id_ed25519*
+
 # Generated testbed TLS material
 /.tls/
 

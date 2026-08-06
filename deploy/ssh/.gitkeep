@@ -1,0 +1,6 @@
+Private keys for the lab hosts live in this directory.
+
+Everything here except this file is ignored by git. Never commit a private key.
+
+This file exists so that a fresh clone still has the directory, because
+`ssh-keygen -f deploy/ssh/lab_ed25519` fails if it is missing.
