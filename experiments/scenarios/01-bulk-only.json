@@ -1,0 +1,12 @@
+{
+  "name": "bulk-only",
+  "purpose": "scenario 1: four simultaneous bulk downloads, to measure what adaptation costs in the homogeneous case",
+  "seed": 1,
+  "duration": "60s",
+  "tasks": [
+    {"name": "bulk-1", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "96MiB"},
+    {"name": "bulk-2", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "96MiB"},
+    {"name": "bulk-3", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "96MiB"},
+    {"name": "bulk-4", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "96MiB"}
+  ]
+}

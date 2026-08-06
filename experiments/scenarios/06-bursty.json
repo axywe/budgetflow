@@ -1,0 +1,23 @@
+{
+  "name": "bursty",
+  "purpose": "scenario 6: a bursty stream, to test for false slow-consumer detection, window oscillation and idle reset",
+  "seed": 6,
+  "duration": "60s",
+  "tasks": [
+    {"name": "burst", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9101",
+     "bursts": [
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "256KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "256KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "256KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "64KiB", "pause": "2s"},
+       {"bytes": "256KiB", "pause": "2s"}
+     ]}
+  ]
+}

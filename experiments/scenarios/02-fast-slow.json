@@ -1,0 +1,10 @@
+{
+  "name": "fast-slow",
+  "purpose": "scenario 2: one fast stream against one slow stream, to measure how much of the budget the slow one captures",
+  "seed": 2,
+  "duration": "60s",
+  "tasks": [
+    {"name": "fast", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "384MiB"},
+    {"name": "slow", "kind": "sink", "start": "0s", "target": "127.0.0.1:9101"}
+  ]
+}

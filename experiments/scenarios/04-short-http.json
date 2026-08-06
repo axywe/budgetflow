@@ -1,0 +1,15 @@
+{
+  "name": "short-http",
+  "purpose": "scenario 4: bulk download, slow upload and short requests, measured as a completion time distribution",
+  "seed": 4,
+  "duration": "60s",
+  "tasks": [
+    {"name": "bulk", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "256MiB"},
+    {"name": "upload", "kind": "upload", "start": "5s", "target": "127.0.0.1:9080",
+     "bytes": "32MiB", "rate": "512KiB"},
+    {"name": "small-4k", "kind": "requests", "start": "10s", "target": "127.0.0.1:9080",
+     "bytes": "4KiB", "count": 60, "min_pause": "300ms", "max_pause": "800ms"},
+    {"name": "small-32k", "kind": "requests", "start": "10s", "target": "127.0.0.1:9080",
+     "bytes": "32KiB", "count": 60, "min_pause": "300ms", "max_pause": "800ms"}
+  ]
+}

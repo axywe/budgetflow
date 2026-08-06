@@ -98,6 +98,7 @@ an announced limit is never lowered.
 ```
 cmd/agent          SOCKS5 front end, client side of the tunnel
 cmd/gateway        server side of the tunnel, dials the target servers
+cmd/workload       scenario driven load generator, measures completion times
 cmd/slow-sink      reproducible slow receiver
 cmd/demo-server    bulk, short object and upload endpoints
 
@@ -107,11 +108,12 @@ internal/flow      receive and send flow control, the four policies, metrics
 internal/scheduler round-robin writer and the priority control queue
 internal/socks5    SOCKS5 CONNECT front end
 internal/telemetry JSON Lines event log and control plane counters
+internal/workload  scenario model, SOCKS5 client, load driver, run records
 internal/testutil  fake clock, controllable writers, workload helpers
 internal/cli       flags shared by the agent and the gateway
 
 docs/              implementation notes
-experiments/       network profiles, testbed topology, analysis notes
+experiments/       network profiles, testbed topology, scenarios, analysis notes
 ```
 
 ## Protocol

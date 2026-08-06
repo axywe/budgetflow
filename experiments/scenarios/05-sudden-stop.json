@@ -1,0 +1,14 @@
+{
+  "name": "sudden-stop",
+  "purpose": "scenario 5: a fast stream that stops abruptly, to measure the residual authorisation U_i it keeps holding",
+  "seed": 5,
+  "duration": "60s",
+  "tasks": [
+    {"name": "stopper", "kind": "bursty", "start": "0s", "target": "127.0.0.1:9101",
+     "bursts": [
+       {"bytes": "8MiB", "pause": "40s"},
+       {"bytes": "256KiB"}
+     ]},
+    {"name": "competitor", "kind": "bulk", "start": "20s", "target": "127.0.0.1:9080", "bytes": "192MiB"}
+  ]
+}

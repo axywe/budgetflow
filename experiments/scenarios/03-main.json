@@ -1,0 +1,12 @@
+{
+  "name": "main",
+  "purpose": "scenario 3: bulk transfer, slow receiver and an interactive session; the principal experiment of the thesis",
+  "seed": 3,
+  "duration": "90s",
+  "tasks": [
+    {"name": "bulk", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "512MiB"},
+    {"name": "slow-upload", "kind": "sink", "start": "5s", "target": "127.0.0.1:9101"},
+    {"name": "interactive", "kind": "interactive", "start": "10s", "target": "127.0.0.1:9080",
+     "bytes": "4KiB", "count": 60, "min_pause": "500ms", "max_pause": "1500ms"}
+  ]
+}
