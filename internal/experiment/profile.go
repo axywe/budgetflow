@@ -1,0 +1,60 @@
+package experiment
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+)
+
+// NetworkProfile is one flat tc profile from experiments/configs.
+type NetworkProfile struct {
+	Name          string  `json:"name"`
+	Purpose       string  `json:"purpose,omitempty"`
+	RTTMillis     float64 `json:"rtt_ms"`
+	JitterMillis  float64 `json:"rtt_jitter_ms"`
+	BandwidthMbit float64 `json:"bandwidth_mbit"`
+	LossPercent   float64 `json:"loss_percent"`
+	QueuePackets  int     `json:"queue_packets"`
+	Notes         string  `json:"notes,omitempty"`
+}
+
+// ParseProfile decodes one network profile and rejects unknown fields.
+func ParseProfile(r io.Reader) (NetworkProfile, error) {
+	decoder := json.NewDecoder(r)
+	decoder.DisallowUnknownFields()
+	var profile NetworkProfile
+	if err := decoder.Decode(&profile); err != nil {
+		return NetworkProfile{}, fmt.Errorf("experiment: decode network profile: %w", err)
+	}
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return NetworkProfile{}, errors.New("experiment: network profile has trailing JSON")
+		}
+		return NetworkProfile{}, fmt.Errorf("experiment: decode network profile: %w", err)
+	}
+	if !safeName(profile.Name) || profile.RTTMillis <= 0 || profile.JitterMillis < 0 ||
+		profile.BandwidthMbit < 0 || profile.LossPercent < 0 || profile.LossPercent > 100 ||
+		profile.QueuePackets <= 0 {
+		return NetworkProfile{}, errors.New("experiment: unusable network profile")
+	}
+	return profile, nil
+}
+
+// CalibrationTargets returns the analytical window/RTT bounds in Mbit/s,
+// capped by a shaped rate when the profile has one.
+func CalibrationTargets(profile NetworkProfile, minWindow, maxWindow uint64) map[string]float64 {
+	target := func(window uint64) float64 {
+		mbps := float64(window) * 8 / (profile.RTTMillis / 1000) / 1_000_000
+		if profile.BandwidthMbit > 0 {
+			mbps = math.Min(mbps, profile.BandwidthMbit)
+		}
+		return mbps
+	}
+	return map[string]float64{
+		"static-small": target(minWindow),
+		"static-large": target(maxWindow),
+	}
+}

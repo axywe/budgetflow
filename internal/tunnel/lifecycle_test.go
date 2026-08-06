@@ -648,6 +648,21 @@ func TestDataFramesRespectTheConfiguredQuantum(t *testing.T) {
 		opened <- s
 	}()
 
+	for {
+		select {
+		case f, ok := <-peer.frames:
+			if !ok {
+				t.Fatal("the connection closed before OPEN arrived")
+			}
+			if f.Type == protocol.FrameOpen && f.StreamID == 1 {
+				goto openReceived
+			}
+		case <-ctx.Done():
+			t.Fatal("OPEN did not arrive")
+		}
+	}
+
+openReceived:
 	// Answer the open and grant generous credit.
 	peer.send(t, protocol.MaxData(1<<30))
 	peer.send(t, protocol.OpenOK(1))

@@ -30,6 +30,12 @@ type options struct {
 	seed       int64
 	timeout    time.Duration
 	summary    bool
+
+	sshExecutable   string
+	sshProxyCommand string
+	sshIdentity     string
+	sshKnownHosts   string
+	sshUser         string
 }
 
 func main() {
@@ -44,6 +50,12 @@ func main() {
 	flag.Int64Var(&o.seed, "seed", -1, "override the scenario seed; -1 keeps the one in the file")
 	flag.DurationVar(&o.timeout, "dial-timeout", 30*time.Second, "bound on connect and SOCKS5 handshake")
 	flag.BoolVar(&o.summary, "summary", true, "print a per task summary when the run ends")
+	flag.StringVar(&o.sshExecutable, "ssh", "ssh", "OpenSSH client executable")
+	flag.StringVar(&o.sshProxyCommand, "ssh-proxy-command", "socks5-connect",
+		"SOCKS5 ProxyCommand executable used by OpenSSH")
+	flag.StringVar(&o.sshIdentity, "ssh-identity", "", "private key for SSH tasks")
+	flag.StringVar(&o.sshKnownHosts, "ssh-known-hosts", "", "pinned known_hosts file for SSH tasks")
+	flag.StringVar(&o.sshUser, "ssh-user", "", "override the account name of every SSH task")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -70,6 +82,9 @@ func run(ctx context.Context, logger *slog.Logger, out io.Writer, o options) err
 	if err := scenario.SetTargetHost(o.targetHost); err != nil {
 		return err
 	}
+	if err := scenario.SetSSHUser(o.sshUser); err != nil {
+		return err
+	}
 
 	var recorder workload.Recorder
 	if o.records != "" {
@@ -93,7 +108,14 @@ func run(ctx context.Context, logger *slog.Logger, out io.Writer, o options) err
 		Scenario: scenario,
 		Dialer:   &workload.Dialer{Proxy: o.proxy, Timeout: o.timeout},
 		Recorder: recorder,
-		Logger:   logger,
+		SSH: workload.SSHConfig{
+			Executable:     o.sshExecutable,
+			ProxyCommand:   o.sshProxyCommand,
+			IdentityFile:   o.sshIdentity,
+			KnownHostsFile: o.sshKnownHosts,
+			ConnectTimeout: o.timeout,
+		},
+		Logger: logger,
 	}
 	records, runErr := runner.Run(ctx)
 

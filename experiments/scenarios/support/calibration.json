@@ -1,0 +1,9 @@
+{
+  "name": "calibration",
+  "purpose": "measurement-pipeline calibration against the analytical window/RTT bound and shaped link rate",
+  "seed": 101,
+  "duration": "120s",
+  "tasks": [
+    {"name": "bulk", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "64MiB"}
+  ]
+}

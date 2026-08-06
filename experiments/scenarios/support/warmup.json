@@ -1,0 +1,9 @@
+{
+  "name": "warmup",
+  "purpose": "unmeasured warm-up before each run; establishes the tunnel and exercises allocation paths",
+  "seed": 100,
+  "duration": "10s",
+  "tasks": [
+    {"name": "bulk", "kind": "bulk", "start": "0s", "target": "127.0.0.1:9080", "bytes": "4MiB"}
+  ]
+}

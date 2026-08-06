@@ -1,13 +1,16 @@
 GO ?= go
 BIN := bin
-CMDS := agent gateway slow-sink demo-server
+CMDS := agent analyze demo-server gateway labrun runcheck slow-sink socks5-connect tcpcheck workload
 
-.PHONY: all build test race vet fmt check clean demo tidy cover
+.PHONY: all build lab-build test race vet fmt check clean demo tidy cover
 
 all: check build
 
 build:
 	$(GO) build -o $(BIN)/ ./cmd/...
+
+lab-build:
+	deploy/lab.sh build
 
 test:
 	$(GO) test ./...

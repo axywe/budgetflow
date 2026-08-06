@@ -315,6 +315,65 @@ func TestScenarioValidateSlowDownload(t *testing.T) {
 	}
 }
 
+func TestParseScenarioSSH(t *testing.T) {
+	const body = `{"name":"ssh","seed":1,"duration":"30s","tasks":[
+	  {"name":"ssh","kind":"ssh","start":"1s","target":"127.0.0.1:2222",
+	   "user":"budgetflow","count":4,"min_pause":"500ms","max_pause":"1500ms",
+	   "commands":[
+	     {"run":"echo budgetflow","expect":"budgetflow"},
+	     {"run":"uname -s","expect":"Linux"}
+	   ]}]}`
+
+	s, err := ParseScenario(strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	task := s.Tasks[0]
+	if task.Kind != KindSSH || task.User != "budgetflow" || task.Count != 4 {
+		t.Fatalf("task = %+v", task)
+	}
+	if len(task.Commands) != 2 || task.Commands[1].Expect != "Linux" {
+		t.Fatalf("commands = %+v", task.Commands)
+	}
+}
+
+func TestScenarioValidateSSH(t *testing.T) {
+	valid := func() Task {
+		return Task{
+			Name: "ssh", Kind: KindSSH, Target: "127.0.0.1:2222", User: "budgetflow", Count: 4,
+			Commands: []SSHCommand{{Run: "echo budgetflow", Expect: "budgetflow"}},
+		}
+	}
+	tests := []struct {
+		name   string
+		mutate func(*Task)
+		want   error
+	}{
+		{name: "valid", mutate: func(*Task) {}},
+		{name: "no user", mutate: func(task *Task) { task.User = "" }, want: ErrInvalidScenario},
+		{name: "unsafe user", mutate: func(task *Task) { task.User = "user name" }, want: ErrInvalidScenario},
+		{name: "no count", mutate: func(task *Task) { task.Count = 0 }, want: ErrInvalidScenario},
+		{name: "no commands", mutate: func(task *Task) { task.Commands = nil }, want: ErrInvalidScenario},
+		{name: "empty command", mutate: func(task *Task) { task.Commands[0].Run = "" }, want: ErrInvalidScenario},
+		{name: "no expected response", mutate: func(task *Task) { task.Commands[0].Expect = "" }, want: ErrInvalidScenario},
+		{name: "multiline expected response", mutate: func(task *Task) { task.Commands[0].Expect = "a\nb" }, want: ErrInvalidScenario},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			task := valid()
+			tc.mutate(&task)
+			s := &Scenario{Name: "s", Duration: Duration(10 * time.Second), Tasks: []Task{task}}
+			err := s.Validate()
+			switch {
+			case tc.want == nil && err != nil:
+				t.Fatalf("validate = %v, want nil", err)
+			case tc.want != nil && !errors.Is(err, tc.want):
+				t.Fatalf("validate = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestScenarioValidateSinkRate(t *testing.T) {
 	delayOf := func(d time.Duration) *Duration { v := Duration(d); return &v }
 
@@ -389,5 +448,28 @@ func TestSetTargetHostRejectsAMalformedTarget(t *testing.T) {
 	s := &Scenario{Tasks: []Task{{Name: "a", Target: "no-port"}}}
 	if err := s.SetTargetHost("10.0.0.1"); !errors.Is(err, ErrInvalidScenario) {
 		t.Fatalf("set target host = %v, want ErrInvalidScenario", err)
+	}
+}
+
+func TestSetSSHUserChangesOnlySSHTasks(t *testing.T) {
+	s := &Scenario{Tasks: []Task{
+		{Name: "ssh", Kind: KindSSH, User: "budgetflow"},
+		{Name: "bulk", Kind: KindBulk},
+	}}
+	if err := s.SetSSHUser("lab-user"); err != nil {
+		t.Fatalf("set SSH user: %v", err)
+	}
+	if s.Tasks[0].User != "lab-user" {
+		t.Errorf("SSH user = %q, want lab-user", s.Tasks[0].User)
+	}
+	if s.Tasks[1].User != "" {
+		t.Errorf("bulk user = %q, want unchanged", s.Tasks[1].User)
+	}
+}
+
+func TestSetSSHUserRejectsUnsafeUser(t *testing.T) {
+	s := &Scenario{}
+	if err := s.SetSSHUser("bad user"); !errors.Is(err, ErrInvalidScenario) {
+		t.Fatalf("set SSH user = %v, want ErrInvalidScenario", err)
 	}
 }

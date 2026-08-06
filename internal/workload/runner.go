@@ -30,7 +30,9 @@ type Runner struct {
 	Dialer *Dialer
 	// Recorder receives every operation as it completes. The caller owns it.
 	Recorder Recorder
-	Logger   *slog.Logger
+	// SSH configures real OpenSSH tasks.
+	SSH    SSHConfig
+	Logger *slog.Logger
 }
 
 // runState is the shared state of one run.
@@ -111,6 +113,8 @@ func (r *Runner) runTask(ctx context.Context, state *runState, task *Task, index
 		r.runBursty(ctx, state, task)
 	case KindSlowDownload:
 		r.runSlowDownload(ctx, state, task)
+	case KindSSH:
+		r.runSSH(ctx, state, task, index)
 	case KindSinkRate:
 		r.runSinkRate(ctx, state, task)
 	}

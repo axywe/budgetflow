@@ -41,6 +41,8 @@ const (
 	KindBursty Kind = "bursty"
 	// KindSlowDownload reads one HTTP response slowly on a held connection.
 	KindSlowDownload Kind = "slow-download"
+	// KindSSH runs commands over one persistent OpenSSH session.
+	KindSSH Kind = "ssh"
 	// KindSinkRate changes the rate of the slow receiver during the run. It is
 	// an experiment control action rather than load, so it never goes through
 	// the tunnel.
@@ -127,6 +129,12 @@ type ReadPhase struct {
 	Delay Duration `json:"delay"`
 }
 
+// SSHCommand is one command and a response fragment that proves completion.
+type SSHCommand struct {
+	Run    string `json:"run"`
+	Expect string `json:"expect"`
+}
+
 // Task is one load generator started at a fixed offset from the beginning of
 // the run.
 type Task struct {
@@ -155,6 +163,9 @@ type Task struct {
 
 	ReadChunk  ByteSize    `json:"read_chunk,omitempty"`
 	ReadPhases []ReadPhase `json:"read_phases,omitempty"`
+
+	User     string       `json:"user,omitempty"`
+	Commands []SSHCommand `json:"commands,omitempty"`
 
 	Bursts []Burst `json:"bursts,omitempty"`
 }
@@ -207,6 +218,22 @@ func (s *Scenario) SetTargetHost(host string) error {
 			return fmt.Errorf("%w: task %q: %w", ErrInvalidScenario, s.Tasks[i].Name, err)
 		}
 		s.Tasks[i].Target = net.JoinHostPort(host, port)
+	}
+	return nil
+}
+
+// SetSSHUser replaces the account name of every SSH task.
+func (s *Scenario) SetSSHUser(user string) error {
+	if user == "" {
+		return nil
+	}
+	if !validSSHUser(user) {
+		return fmt.Errorf("%w: invalid SSH user %q", ErrInvalidScenario, user)
+	}
+	for i := range s.Tasks {
+		if s.Tasks[i].Kind == KindSSH {
+			s.Tasks[i].User = user
+		}
 	}
 	return nil
 }
@@ -310,6 +337,24 @@ func (t *Task) validate(runFor Duration) error {
 				return fail("read phase %d is not after phase %d", i, i-1)
 			}
 		}
+	case KindSSH:
+		if !validSSHUser(t.User) {
+			return fail("ssh user %q is empty or contains unsupported characters", t.User)
+		}
+		if t.Count <= 0 {
+			return fail("ssh needs a positive count")
+		}
+		if len(t.Commands) == 0 {
+			return fail("ssh needs at least one command")
+		}
+		for i, command := range t.Commands {
+			if strings.TrimSpace(command.Run) == "" {
+				return fail("ssh command %d is empty", i)
+			}
+			if command.Expect == "" || strings.ContainsAny(command.Expect, "\r\n") {
+				return fail("ssh command %d needs a single-line expected response", i)
+			}
+		}
 	case KindSinkRate:
 		if t.Delay == nil {
 			return fail("sink-rate needs an explicit delay, for example \"0s\"")
@@ -321,4 +366,19 @@ func (t *Task) validate(runFor Duration) error {
 		return fmt.Errorf("%w %q in task %q", ErrUnknownKind, t.Kind, t.Name)
 	}
 	return nil
+}
+
+func validSSHUser(user string) bool {
+	if user == "" {
+		return false
+	}
+	for _, c := range user {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
+		case c == '_', c == '-', c == '.':
+		default:
+			return false
+		}
+	}
+	return true
 }

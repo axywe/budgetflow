@@ -12,7 +12,13 @@
        {"after": "35s", "delay": "200ms"},
        {"after": "55s", "delay": "50ms"}
      ]},
-    {"name": "interactive", "kind": "interactive", "start": "10s", "target": "127.0.0.1:9080",
-     "bytes": "4KiB", "count": 60, "min_pause": "500ms", "max_pause": "1500ms"}
+    {"name": "ssh", "kind": "ssh", "start": "10s", "target": "127.0.0.1:2222",
+     "user": "budgetflow", "count": 60, "min_pause": "500ms", "max_pause": "1500ms",
+     "commands": [
+       {"run": "printf 'budgetflow-marker\\n'", "expect": "budgetflow-marker"},
+       {"run": "uname -s", "expect": "Linux"},
+       {"run": "find /tmp/budgetflow-testdir -maxdepth 2 -type f | wc -l", "expect": "4"},
+       {"run": "cat /tmp/budgetflow-small-file", "expect": "budgetflow-small-file"}
+     ]}
   ]
 }

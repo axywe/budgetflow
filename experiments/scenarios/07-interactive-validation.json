@@ -1,0 +1,10 @@
+{
+  "name": "interactive-validation",
+  "purpose": "validation scenario: retain the synthetic persistent HTTP interaction beside the primary real OpenSSH workload",
+  "seed": 7,
+  "duration": "90s",
+  "tasks": [
+    {"name": "interactive-http", "kind": "interactive", "start": "10s", "target": "127.0.0.1:9080",
+     "bytes": "4KiB", "count": 60, "min_pause": "500ms", "max_pause": "1500ms"}
+  ]
+}

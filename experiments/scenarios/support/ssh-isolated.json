@@ -1,0 +1,16 @@
+{
+  "name": "ssh-isolated",
+  "purpose": "isolated real OpenSSH baseline for inter-stream slowdown in the primary scenario",
+  "seed": 3,
+  "duration": "90s",
+  "tasks": [
+    {"name": "ssh", "kind": "ssh", "start": "10s", "target": "127.0.0.1:2222",
+     "user": "budgetflow", "count": 60, "min_pause": "500ms", "max_pause": "1500ms",
+     "commands": [
+       {"run": "printf 'budgetflow-marker\\n'", "expect": "budgetflow-marker"},
+       {"run": "uname -s", "expect": "Linux"},
+       {"run": "find /tmp/budgetflow-testdir -maxdepth 2 -type f | wc -l", "expect": "4"},
+       {"run": "cat /tmp/budgetflow-small-file", "expect": "budgetflow-small-file"}
+     ]}
+  ]
+}

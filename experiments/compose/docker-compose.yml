@@ -20,7 +20,16 @@ services:
     build:
       context: ../..
       dockerfile: experiments/compose/Dockerfile
-    command: ["/bin/slow-sink", "-listen", "0.0.0.0:9101", "-chunk", "16384", "-delay", "50ms"]
+    command: ["/bin/slow-sink", "-listen", "0.0.0.0:9101", "-control", "0.0.0.0:9102", "-chunk", "16384", "-delay", "50ms"]
+    cpus: 1.0
+    mem_limit: 512m
+    networks: [target]
+
+  fast-sink:
+    build:
+      context: ../..
+      dockerfile: experiments/compose/Dockerfile
+    command: ["/bin/slow-sink", "-listen", "0.0.0.0:9103", "-chunk", "16384", "-delay", "0s"]
     cpus: 1.0
     mem_limit: 512m
     networks: [target]
@@ -35,6 +44,8 @@ services:
       - "0.0.0.0:8443"
       - "-policy"
       - "${POLICY:-adaptive}"
+      - "-budget"
+      - "2MiB"
       - "-socket-buffer"
       - "65536"
       - "-events"
@@ -58,6 +69,10 @@ services:
       - "-insecure"
       - "-policy"
       - "${POLICY:-adaptive}"
+      - "-budget"
+      - "2MiB"
+      - "-socket-buffer"
+      - "65536"
       - "-events"
       - "/out/agent.jsonl"
     cpus: 1.0

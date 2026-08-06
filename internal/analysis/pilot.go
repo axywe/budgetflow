@@ -161,7 +161,7 @@ func (r *Report) checkTasks(scenario *workload.Scenario, records []workload.Reco
 
 func expectedRecords(task workload.Task) int {
 	switch task.Kind {
-	case workload.KindInteractive, workload.KindRequests:
+	case workload.KindInteractive, workload.KindRequests, workload.KindSSH:
 		return task.Count
 	case workload.KindBursty:
 		return len(task.Bursts)

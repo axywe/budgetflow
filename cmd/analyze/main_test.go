@@ -1,0 +1,127 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/clawud/budgetflow/internal/analysis"
+)
+
+func TestWriteCSVCreatesPlotReadyTaskAndStreamTables(t *testing.T) {
+	dir := t.TempDir()
+	metrics := analysis.RunMetrics{
+		Tasks:   []analysis.TaskMetrics{{Task: "ssh", Kind: "ssh", Completed: 2, P95DurationUS: 123}},
+		Streams: []analysis.StreamMetrics{{Role: "agent", StreamID: 5, Task: "ssh", PeakBuffered: 64}},
+		Series:  []analysis.SeriesPoint{{OffsetUS: 100, Event: "data_received", Role: "agent", StreamID: 5, Task: "ssh", Buffered: 64}},
+	}
+	if err := writeCSV(dir, metrics); err != nil {
+		t.Fatalf("write CSV: %v", err)
+	}
+	tasks, _ := os.ReadFile(filepath.Join(dir, "tasks.csv"))
+	streams, _ := os.ReadFile(filepath.Join(dir, "streams.csv"))
+	series, _ := os.ReadFile(filepath.Join(dir, "series.csv"))
+	if !strings.Contains(string(tasks), "task,kind,operations") || !strings.Contains(string(tasks), "ssh,ssh") {
+		t.Errorf("tasks.csv:\n%s", tasks)
+	}
+	if !strings.Contains(string(streams), "role,stream_id,task") || !strings.Contains(string(streams), "agent,5,ssh") {
+		t.Errorf("streams.csv:\n%s", streams)
+	}
+	if !strings.Contains(string(series), "offset_us,event,role") || !strings.Contains(string(series), "100,data_received,agent,5,ssh") {
+		t.Errorf("series.csv:\n%s", series)
+	}
+}
+
+func TestLoadPairedValuesUsesOnlyValidMatchingRepetitions(t *testing.T) {
+	root := t.TempDir()
+	writeAttempt(t, root, "static-large", 1, "valid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 200}},
+	})
+	writeAttempt(t, root, "adaptive", 1, "valid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 100}},
+	})
+	writeAttempt(t, root, "static-large", 2, "invalid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 999}},
+	})
+	writeAttempt(t, root, "static-large", 2, "valid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 300}},
+	})
+	writeAttempt(t, root, "adaptive", 2, "valid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 150}},
+	})
+
+	baseline, candidate, repetitions, err := loadPairedValues(root, "static-large", "adaptive", "task:ssh:p95_duration_us")
+	if err != nil {
+		t.Fatalf("load paired: %v", err)
+	}
+	if !reflect.DeepEqual(baseline, []float64{200, 300}) {
+		t.Fatalf("baseline = %v", baseline)
+	}
+	if len(candidate) != 2 || candidate[0] != 100 || candidate[1] != 150 {
+		t.Fatalf("candidate = %v", candidate)
+	}
+	if len(repetitions) != 2 || repetitions[0] != 1 || repetitions[1] != 2 {
+		t.Fatalf("repetitions = %v", repetitions)
+	}
+}
+
+func TestLoadPairedValuesRejectsAnUnpairedDataset(t *testing.T) {
+	root := t.TempDir()
+	writeAttempt(t, root, "static-large", 1, "valid", analysis.RunMetrics{
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: 200}},
+	})
+	if _, _, _, err := loadPairedValues(root, "static-large", "adaptive", "task:ssh:p95_duration_us"); err == nil {
+		t.Fatal("unpaired dataset was accepted")
+	}
+}
+
+func TestRunPairedWritesBootstrapReport(t *testing.T) {
+	root := t.TempDir()
+	for repetition := 1; repetition <= 3; repetition++ {
+		writeAttempt(t, root, "static-large", repetition, "valid", analysis.RunMetrics{
+			Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: int64(200 * repetition)}},
+		})
+		writeAttempt(t, root, "adaptive", repetition, "valid", analysis.RunMetrics{
+			Tasks: []analysis.TaskMetrics{{Task: "ssh", P95DurationUS: int64(100 * repetition)}},
+		})
+	}
+	var out bytes.Buffer
+	err := runPaired(&out, options{
+		batchRoot: root, baseline: "static-large", candidate: "adaptive",
+		metric: "task:ssh:p95_duration_us", seed: 7, resamples: 1000, confidence: 0.95,
+	})
+	if err != nil {
+		t.Fatalf("paired: %v", err)
+	}
+	var report pairedReport
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if report.Bootstrap.Pairs != 3 || report.Bootstrap.Estimate != -200 {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func writeAttempt(t *testing.T, root, policy string, repetition int, status string, metrics analysis.RunMetrics) {
+	t.Helper()
+	attempt := 1
+	repDir := filepath.Join(root, policy, formatRep(repetition))
+	entries, _ := os.ReadDir(repDir)
+	attempt += len(entries)
+	dir := filepath.Join(repDir, formatAttempt(attempt))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest, _ := json.Marshal(map[string]any{"status": status, "repetition": repetition})
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), manifest, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(metrics)
+	if err := os.WriteFile(filepath.Join(dir, "analysis.json"), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -84,7 +84,7 @@ type Config struct {
 }
 
 // DefaultConfig returns the pre-registered parameter set of the thesis:
-// Q = 16 KiB, W_min = 4Q = 64 KiB, W_max = M/4 = 1 MiB, M = 4 MiB.
+// Q = 16 KiB, W_min = 4Q = 64 KiB, W_max = M/2 = 1 MiB, M = 2 MiB.
 func DefaultConfig() Config {
 	return Config{
 		MemoryBudget:    2 << 20,
@@ -383,6 +383,11 @@ func (r *Receiver) OnData(id uint32, offset, n uint64) error {
 // OnConsumed accounts for bytes that were successfully written to the local
 // socket and returns the window updates that became due.
 func (r *Receiver) OnConsumed(id uint32, n uint64) []Grant {
+	return r.OnConsumedWithAge(id, n, 0)
+}
+
+// OnConsumedWithAge accounts for released bytes and records their queue age.
+func (r *Receiver) OnConsumedWithAge(id uint32, n uint64, age time.Duration) []Grant {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	s, ok := r.streams[id]
@@ -410,6 +415,7 @@ func (r *Receiver) OnConsumed(id uint32, n uint64) []Grant {
 		Consumed: s.ConsumedOffset,
 		Buffered: s.BufferedBytes,
 		Budget:   r.maxData - r.consumedTotal,
+		AgeUS:    age.Microseconds(),
 	})
 	return r.evaluateLocked(s, now)
 }

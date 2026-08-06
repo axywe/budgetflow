@@ -100,6 +100,10 @@ cmd/agent          SOCKS5 front end, client side of the tunnel
 cmd/gateway        server side of the tunnel, dials the target servers
 cmd/workload       scenario driven load generator, measures completion times
 cmd/runcheck       pilot validity, contention, goodput and CPU gates
+cmd/analyze        per-run reconstruction, CSV and paired bootstrap
+cmd/labrun         fingerprinted, resumable Linux experiment harness
+cmd/socks5-connect OpenSSH ProxyCommand over the agent's SOCKS5 port
+cmd/tcpcheck       namespace readiness probe
 cmd/slow-sink      reproducible slow receiver
 cmd/demo-server    bulk, short object and upload endpoints
 
@@ -111,6 +115,7 @@ internal/socks5    SOCKS5 CONNECT front end
 internal/telemetry JSON Lines event log and control plane counters
 internal/workload  scenario model, SOCKS5 client, load driver, run records
 internal/analysis  run validity checks and experimental measurements
+internal/experiment run plans, namespaces, CPU, OpenSSH and process lifecycle
 internal/testutil  fake clock, controllable writers, workload helpers
 internal/cli       flags shared by the agent and the gateway
 
@@ -153,6 +158,7 @@ make check          # gofmt, go vet, go test
 make race           # tests under the race detector
 make cover          # coverage profile, summary and coverage.html
 make build          # binaries in ./bin
+deploy/lab.sh build # all Linux/amd64 binaries in ./bin/linux-amd64
 ```
 
 Local smoke run, with a generated self-signed certificate for the testbed:
@@ -162,6 +168,22 @@ experiments/scripts/run-local-demo.sh adaptive
 
 curl -x socks5h://127.0.0.1:1080 -o /dev/null "http://127.0.0.1:9080/bulk?size=67108864"
 ```
+
+The full Linux path is automated:
+
+```sh
+go run ./cmd/labrun -dry-run -repetitions 1 # local plan only
+deploy/lab.sh deploy
+deploy/lab.sh calibrate                     # required before the pilot
+deploy/lab.sh batch                         # resumable paired main batch
+deploy/lab.sh fetch
+```
+
+The primary interactive workload is the real platform OpenSSH client. It uses
+strict run-local host-key pinning and public-key authentication, with
+`socks5-connect` as its `ProxyCommand`, and keeps one SSH process/tunnel stream
+for the complete marked command series. The persistent HTTP interaction is
+retained separately as validation scenario 07.
 
 Manually:
 
@@ -191,13 +213,21 @@ stream metrics and the control plane counters.
 
 Agent and gateway have independent receive budgets. A scenario that claims
 cross-stream contention must put the competing payloads in one direction. The
-main scenario uses bulk, slow and interactive response streams terminating at
+main scenario uses bulk, slow and SSH response streams terminating at
 the agent; committed scenario tests enforce this property.
 
 `runcheck` validates a pilot from its scenario, workload records, both event
 logs and whole-host CPU samples. It exits non-zero for absent connection
 contention, failed operations, flow-control violations, implausible goodput or
 sustained CPU pressure while preserving a JSON report with the reasons.
+`labrun` applies those gates automatically, retries invalid attempts in new
+immutable directories, and fingerprints every input so changed configurations
+cannot be resumed or compared accidentally.
+
+`analyze` reconstructs occupancy, queue-age, blocked-time, residual-credit,
+window-stability, goodput and control-overhead metrics. It writes aggregate
+JSON plus plot-ready task, stream and event-series CSV, and reports median,
+IQR, p95 and a paired bootstrap confidence interval for policy differences.
 
 ## Security notes
 

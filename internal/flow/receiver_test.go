@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/clawud/budgetflow/internal/flow"
+	"github.com/clawud/budgetflow/internal/telemetry"
 	"github.com/clawud/budgetflow/internal/testutil"
 )
 
@@ -25,6 +26,25 @@ func newReceiver(t *testing.T, cfg flow.Config, window uint64) (*flow.Receiver, 
 	t.Helper()
 	clock := testutil.NewFakeClock(time.Time{})
 	return flow.NewReceiver(cfg, flow.NewStatic("static", window), clock, nil), clock
+}
+
+type eventCapture struct {
+	mu     sync.Mutex
+	events []telemetry.Event
+}
+
+func (c *eventCapture) Record(event telemetry.Event) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.events = append(c.events, event)
+}
+
+func (c *eventCapture) Close() error { return nil }
+
+func (c *eventCapture) snapshot() []telemetry.Event {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]telemetry.Event(nil), c.events...)
 }
 
 func TestInitialConnectionLimitIsTheBudget(t *testing.T) {
@@ -321,6 +341,30 @@ func TestQueueAgeFollowsTheOldestSegment(t *testing.T) {
 	r.OnConsumed(1, 1000)
 	if got := streamState(t, r, 1).OldestAge; got != 0 {
 		t.Fatalf("age = %v, want 0 for an empty queue", got)
+	}
+}
+
+func TestConsumedEventCarriesReleasedQueueAge(t *testing.T) {
+	cfg := testConfig()
+	clock := testutil.NewFakeClock(time.Time{})
+	events := &eventCapture{}
+	r := flow.NewReceiver(cfg, flow.NewStatic("static", cfg.MinWindow), clock, events)
+	if _, err := r.OpenStream(1); err != nil {
+		t.Fatalf("OpenStream: %v", err)
+	}
+	if err := r.OnData(1, 0, 1024); err != nil {
+		t.Fatalf("OnData: %v", err)
+	}
+	r.OnConsumedWithAge(1, 1024, 250*time.Millisecond)
+
+	var consumed telemetry.Event
+	for _, event := range events.snapshot() {
+		if event.Event == telemetry.EventDataConsumed {
+			consumed = event
+		}
+	}
+	if consumed.AgeUS != 250_000 {
+		t.Fatalf("data_consumed age_us = %d, want 250000", consumed.AgeUS)
 	}
 }
 

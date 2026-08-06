@@ -356,10 +356,15 @@ func (c *Conn) onConsumed(id uint32, n uint64, arrivedAt time.Time) {
 	if n == 0 {
 		return
 	}
+	var age time.Duration
 	if !arrivedAt.IsZero() {
-		c.recv.Metrics().ObserveQueueAge(id, c.cfg.Clock.Now().Sub(arrivedAt))
+		age = c.cfg.Clock.Now().Sub(arrivedAt)
+		if age < 0 {
+			age = 0
+		}
+		c.recv.Metrics().ObserveQueueAge(id, age)
 	}
-	c.pushGrants(c.recv.OnConsumed(id, n))
+	c.pushGrants(c.recv.OnConsumedWithAge(id, n, age))
 }
 
 // onLocalWrite marks the start and the end of a write to the local socket.

@@ -179,8 +179,8 @@ func TestCommittedScenariosAreValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("glob: %v", err)
 	}
-	if len(paths) != 6 {
-		t.Fatalf("scenario files = %d, want the six scenarios of the thesis", len(paths))
+	if len(paths) != 7 {
+		t.Fatalf("scenario files = %d, want six thesis scenarios and one validation scenario", len(paths))
 	}
 	for _, path := range paths {
 		s, err := workload.LoadScenario(path)
@@ -197,13 +197,28 @@ func TestCommittedScenariosAreValid(t *testing.T) {
 	}
 }
 
+func TestCommittedSupportScenariosAreValid(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join("..", "..", "experiments", "scenarios", "support", "*.json"))
+	if err != nil {
+		t.Fatalf("glob: %v", err)
+	}
+	if len(paths) != 3 {
+		t.Fatalf("support scenarios = %d, want warmup, calibration and isolated SSH", len(paths))
+	}
+	for _, path := range paths {
+		if _, err := workload.LoadScenario(path); err != nil {
+			t.Errorf("%s: %v", filepath.Base(path), err)
+		}
+	}
+}
+
 func TestContentionScenariosShareAReceiveDirection(t *testing.T) {
 	tests := []struct {
 		file  string
 		tasks []string
 	}{
 		{file: "02-fast-slow.json", tasks: []string{"fast", "slow"}},
-		{file: "03-main.json", tasks: []string{"bulk", "slow-download", "interactive"}},
+		{file: "03-main.json", tasks: []string{"bulk", "slow-download", "ssh"}},
 		{file: "04-short-http.json", tasks: []string{"bulk", "slow-download", "small-4k", "small-32k"}},
 		{file: "05-sudden-stop.json", tasks: []string{"stopper", "competitor"}},
 	}
@@ -271,7 +286,7 @@ func TestMainScenarioCanExhaustThePilotBudget(t *testing.T) {
 
 func receiveDirection(kind workload.Kind) string {
 	switch kind {
-	case workload.KindBulk, workload.KindSlowDownload, workload.KindRequests, workload.KindInteractive:
+	case workload.KindBulk, workload.KindSlowDownload, workload.KindRequests, workload.KindInteractive, workload.KindSSH:
 		return "agent"
 	case workload.KindUpload, workload.KindSink, workload.KindBursty:
 		return "gateway"
