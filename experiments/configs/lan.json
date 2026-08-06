@@ -1,0 +1,10 @@
+{
+  "name": "lan",
+  "purpose": "Low latency reference profile: the case where a small static window may already be sufficient.",
+  "rtt_ms": 4,
+  "rtt_jitter_ms": 0,
+  "bandwidth_mbit": 0,
+  "loss_percent": 0,
+  "queue_packets": 1000,
+  "notes": "bandwidth_mbit = 0 means the link is not rate limited."
+}

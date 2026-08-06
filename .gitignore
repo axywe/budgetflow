@@ -1,0 +1,16 @@
+# Build artifacts
+/bin/
+/dist/
+
+# Generated testbed TLS material
+/.tls/
+
+# Experiment output
+/experiments/out/
+*.jsonl
+*.pcap
+
+# Go
+*.test
+*.out
+coverage.*

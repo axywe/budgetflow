@@ -1,0 +1,10 @@
+{
+  "name": "wan",
+  "purpose": "Main profile of the evaluation: the control loop RTT is large enough for a 64 KiB window to limit a bulk stream.",
+  "rtt_ms": 80,
+  "rtt_jitter_ms": 0,
+  "bandwidth_mbit": 50,
+  "loss_percent": 0,
+  "queue_packets": 1000,
+  "notes": "Loss is kept at zero on purpose: all logical streams share one TCP connection, so loss would introduce transport level head-of-line blocking that is not the object of study."
+}

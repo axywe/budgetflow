@@ -1,0 +1,32 @@
+{
+  "budget_bytes": 4194304,
+  "min_window_bytes": 65536,
+  "max_window_bytes": 1048576,
+  "frame_bytes": 16384,
+  "growth_gate": 2,
+  "slow_rtt_factor": 2,
+  "slow_delay_ms": 100,
+  "idle_timeout_ms": 1000,
+  "policies": [
+    {
+      "name": "static-small",
+      "role": "conservative baseline",
+      "flags": ["-policy", "static-small"]
+    },
+    {
+      "name": "static-large",
+      "role": "throughput oriented baseline",
+      "flags": ["-policy", "static-large"]
+    },
+    {
+      "name": "growth-only",
+      "role": "classic auto-tuning baseline: grows, never reduces",
+      "flags": ["-policy", "growth-only"]
+    },
+    {
+      "name": "adaptive",
+      "role": "policy under study: growth plus prospective backoff and idle reset",
+      "flags": ["-policy", "adaptive"]
+    }
+  ]
+}

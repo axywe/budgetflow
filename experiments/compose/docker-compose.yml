@@ -1,0 +1,74 @@
+# syntax: docker compose -f experiments/compose/docker-compose.yml up --build
+#
+# The containers reproduce the topology; the network profile itself is applied
+# with tc on the host side veth interfaces, see ../scripts/netem.sh. Container
+# resources are pinned so that a run stays comparable across machines.
+
+name: budgetflow
+
+services:
+  demo-server:
+    build:
+      context: ../..
+      dockerfile: experiments/compose/Dockerfile
+    command: ["/bin/demo-server", "-listen", "0.0.0.0:9080"]
+    cpus: 1.0
+    mem_limit: 512m
+    networks: [target]
+
+  slow-sink:
+    build:
+      context: ../..
+      dockerfile: experiments/compose/Dockerfile
+    command: ["/bin/slow-sink", "-listen", "0.0.0.0:9101", "-chunk", "16384", "-delay", "50ms"]
+    cpus: 1.0
+    mem_limit: 512m
+    networks: [target]
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: experiments/compose/Dockerfile
+    command:
+      - "/bin/gateway"
+      - "-listen"
+      - "0.0.0.0:8443"
+      - "-policy"
+      - "${POLICY:-adaptive}"
+      - "-socket-buffer"
+      - "65536"
+      - "-events"
+      - "/out/gateway.jsonl"
+    cpus: 1.0
+    mem_limit: 512m
+    volumes:
+      - ../out:/out
+    networks: [tunnel, target]
+
+  agent:
+    build:
+      context: ../..
+      dockerfile: experiments/compose/Dockerfile
+    command:
+      - "/bin/agent"
+      - "-listen"
+      - "0.0.0.0:1080"
+      - "-gateway"
+      - "gateway:8443"
+      - "-insecure"
+      - "-policy"
+      - "${POLICY:-adaptive}"
+      - "-events"
+      - "/out/agent.jsonl"
+    cpus: 1.0
+    mem_limit: 512m
+    depends_on: [gateway]
+    volumes:
+      - ../out:/out
+    ports:
+      - "127.0.0.1:1080:1080"
+    networks: [tunnel]
+
+networks:
+  tunnel:
+  target:
