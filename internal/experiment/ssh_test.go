@@ -51,6 +51,8 @@ func TestSSHDConfigIsLockedDownAndPinnedToFiles(t *testing.T) {
 		"X11Forwarding no",
 		"PermitTTY no",
 		"StrictModes no",
+		"UsePAM yes",
+		"LogLevel VERBOSE",
 	} {
 		if !strings.Contains(text, want+"\n") {
 			t.Errorf("config missing %q:\n%s", want, text)
@@ -75,5 +77,37 @@ func TestSSHDConfigRejectsUnsafeValues(t *testing.T) {
 		if _, err := SSHDConfig(opts); err == nil {
 			t.Errorf("SSHDConfig(%+v) succeeded", opts)
 		}
+	}
+}
+
+func TestSSHDConfigTemplateCoversSettingsWithoutRunPaths(t *testing.T) {
+	template, err := SSHDConfigTemplate()
+	if err != nil {
+		t.Fatalf("template: %v", err)
+	}
+	again, err := SSHDConfigTemplate()
+	if err != nil || again != template {
+		t.Fatalf("template is not stable: %v", err)
+	}
+	// Settings that change what is measured must reach the input fingerprint.
+	for _, want := range []string{"UsePAM yes", "LogLevel VERBOSE", "AuthenticationMethods publickey"} {
+		if !strings.Contains(template, want+"\n") {
+			t.Errorf("template missing %q:\n%s", want, template)
+		}
+	}
+	run, err := SSHDConfig(SSHDOptions{
+		ListenAddress: "10.10.2.2", Port: 2222, User: "lab-user",
+		HostKey:        "/out/rep-001/attempt-001/ssh/host",
+		AuthorizedKeys: "/out/rep-001/attempt-001/ssh/authorized_keys",
+		PidFile:        "/out/rep-001/attempt-001/ssh/sshd.pid",
+	})
+	if err != nil {
+		t.Fatalf("run config: %v", err)
+	}
+	if strings.Contains(template, "attempt-001") {
+		t.Errorf("template carries per-attempt paths:\n%s", template)
+	}
+	if strings.Count(template, "\n") != strings.Count(run, "\n") {
+		t.Errorf("template and run config have different directive counts")
 	}
 }

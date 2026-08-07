@@ -50,7 +50,9 @@ KbdInteractiveAuthentication no
 AuthenticationMethods publickey
 PermitRootLogin no
 PermitEmptyPasswords no
-UsePAM no
+# Cloud images ship the lab account with a locked password, which sshd rejects
+# outright unless PAM runs the account stack.
+UsePAM yes
 StrictModes no
 AllowTcpForwarding no
 AllowAgentForwarding no
@@ -61,8 +63,19 @@ PermitTTY no
 PrintMotd no
 PrintLastLog no
 UseDNS no
-LogLevel ERROR
+LogLevel VERBOSE
 `, opts.ListenAddress, opts.Port, opts.HostKey, opts.AuthorizedKeys, opts.PidFile, opts.User), nil
+}
+
+// SSHDConfigTemplate renders the target sshd configuration with the
+// run-specific paths replaced by placeholders. It is what the input
+// fingerprint hashes: every setting the harness chooses is covered, while the
+// per-attempt paths that would change the hash on every run are not.
+func SSHDConfigTemplate() (string, error) {
+	return SSHDConfig(SSHDOptions{
+		ListenAddress: "0.0.0.0", Port: sshPort, User: "user",
+		HostKey: "host-key", AuthorizedKeys: "authorized-keys", PidFile: "pid-file",
+	})
 }
 
 func safeSSHValue(value string) bool {

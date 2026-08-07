@@ -391,6 +391,12 @@ func inputFingerprint(config experiment.LabConfig, policies []string, mode strin
 		"goodput-task":    config.GoodputTask, "goodput-tolerance": formatFloat(config.GoodputTolerance),
 		"target-host": config.TargetHost, "gateway-host": config.GatewayHost,
 	}
+	// The harness generates the target sshd configuration, so no binary hash covers it.
+	sshdConfig, err := experiment.SSHDConfigTemplate()
+	if err != nil {
+		return "", err
+	}
+	values["sshd-config"] = sshdConfig
 	for _, policy := range policies {
 		values["contention-"+policy] = strconv.FormatBool(config.RequireContention[policy])
 		values["minimum-goodput-"+policy] = formatFloat(config.MinGoodputMbps[policy])
