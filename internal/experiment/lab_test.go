@@ -84,15 +84,21 @@ func TestPrepareSSHAssetsGeneratesPrivatePinnedMaterial(t *testing.T) {
 
 func TestLabConfigFlowArgsAreExplicitAndSymmetric(t *testing.T) {
 	cfg := LabConfig{
-		Budget:       "2MiB",
-		MinWindow:    "64KiB",
-		MaxWindow:    "1MiB",
-		FrameSize:    "16KiB",
-		SocketBuffer: 65536,
+		Budget:        "2MiB",
+		MinWindow:     "64KiB",
+		MaxWindow:     "1MiB",
+		FrameSize:     "16KiB",
+		SocketBuffer:  65536,
+		IdleTimeout:   time.Second,
+		MinSlowDelay:  100 * time.Millisecond,
+		SlowRTTFactor: 2,
+		GrowthGate:    2,
 	}
 	want := []string{
 		"-budget", "2MiB", "-min-window", "64KiB", "-max-window", "1MiB",
 		"-frame", "16KiB", "-socket-buffer", "65536",
+		"-idle-timeout", "1s", "-slow-delay", "100ms",
+		"-slow-rtt-factor", "2", "-growth-gate", "2",
 	}
 	if got := cfg.flowArgs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("flow args = %v, want %v", got, want)
@@ -134,6 +140,8 @@ func completeLabConfig(root string) LabConfig {
 		MinWindow: "64KiB", MaxWindow: "1MiB", FrameSize: "16KiB",
 		SocketBuffer: 65536, CPUInterval: time.Second, StartTimeout: 10 * time.Second,
 		StopTimeout: 5 * time.Second, SettleDuration: 1500 * time.Millisecond,
+		IdleTimeout: time.Second, MinSlowDelay: 100 * time.Millisecond,
+		SlowRTTFactor: 2, GrowthGate: 2,
 		TargetHost: "10.10.2.2", GatewayHost: "10.10.1.2",
 	}
 }

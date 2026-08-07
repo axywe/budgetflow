@@ -46,6 +46,11 @@ type options struct {
 	maxWindow    string
 	frameSize    string
 	socketBuffer int
+
+	idleTimeout   time.Duration
+	minSlowDelay  time.Duration
+	slowRTTFactor float64
+	growthGate    int
 }
 
 func main() {
@@ -69,6 +74,11 @@ func main() {
 	flag.StringVar(&opts.maxWindow, "max-window", "1MiB", "maximum stream window")
 	flag.StringVar(&opts.frameSize, "frame", "16KiB", "maximum DATA frame")
 	flag.IntVar(&opts.socketBuffer, "socket-buffer", 65536, "fixed local socket buffer")
+	defaults := flow.DefaultConfig()
+	flag.DurationVar(&opts.idleTimeout, "idle-timeout", defaults.IdleTimeout, "idle timeout T_idle")
+	flag.DurationVar(&opts.minSlowDelay, "slow-delay", defaults.MinSlowDelay, "minimum slow-consumer threshold")
+	flag.Float64Var(&opts.slowRTTFactor, "slow-rtt-factor", defaults.SlowRTTFactor, "RTT multiplier of T_slow")
+	flag.IntVar(&opts.growthGate, "growth-gate", defaults.GrowthGate, "consecutive fast epochs required to double the window")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -180,6 +190,8 @@ func run(ctx context.Context, out io.Writer, opts options) error {
 		Budget: opts.budget, MemoryBudgetBytes: memoryBudget,
 		MinWindow: opts.minWindow, MaxWindow: opts.maxWindow,
 		FrameSize: opts.frameSize, SocketBuffer: opts.socketBuffer,
+		IdleTimeout: opts.idleTimeout, MinSlowDelay: opts.minSlowDelay,
+		SlowRTTFactor: opts.slowRTTFactor, GrowthGate: opts.growthGate,
 		CPUInterval: time.Second, StartTimeout: 15 * time.Second, StopTimeout: 10 * time.Second,
 		SettleDuration: 1500 * time.Millisecond,
 		TargetHost:     "10.10.2.2", GatewayHost: "10.10.1.2",
@@ -385,6 +397,8 @@ func inputFingerprint(config experiment.LabConfig, policies []string, mode strin
 		"lab-user": config.LabUser, "budget": config.Budget,
 		"min-window": config.MinWindow, "max-window": config.MaxWindow,
 		"frame": config.FrameSize, "socket-buffer": strconv.Itoa(config.SocketBuffer),
+		"idle-timeout": config.IdleTimeout.String(), "slow-delay": config.MinSlowDelay.String(),
+		"slow-rtt-factor": formatFloat(config.SlowRTTFactor), "growth-gate": strconv.Itoa(config.GrowthGate),
 		"cpu-interval": config.CPUInterval.String(), "cpu-threshold": formatFloat(config.CPUThreshold),
 		"settle-duration": config.SettleDuration.String(),
 		"max-high-cpu":    formatFloat(config.MaxHighCPUFraction),

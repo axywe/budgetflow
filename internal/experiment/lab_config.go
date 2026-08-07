@@ -41,6 +41,11 @@ type LabConfig struct {
 	FrameSize         string
 	SocketBuffer      int
 
+	IdleTimeout   time.Duration
+	MinSlowDelay  time.Duration
+	SlowRTTFactor float64
+	GrowthGate    int
+
 	CPUInterval    time.Duration
 	StartTimeout   time.Duration
 	StopTimeout    time.Duration
@@ -76,7 +81,8 @@ func (c LabConfig) Validate() error {
 		!safeSSHUser(c.LabUser) || net.ParseIP(c.TargetHost) == nil || net.ParseIP(c.GatewayHost) == nil ||
 		c.Budget == "" || c.MemoryBudgetBytes == 0 || c.MinWindow == "" || c.MaxWindow == "" || c.FrameSize == "" ||
 		c.SocketBuffer <= 0 || c.CPUInterval <= 0 || c.StartTimeout <= 0 || c.StopTimeout <= 0 ||
-		c.SettleDuration <= 0 {
+		c.SettleDuration <= 0 || c.IdleTimeout <= 0 || c.MinSlowDelay <= 0 ||
+		c.SlowRTTFactor <= 0 || c.GrowthGate < 1 {
 		return errors.New("experiment: incomplete lab configuration")
 	}
 	for _, path := range []string{
@@ -110,6 +116,10 @@ func (c LabConfig) flowArgs() []string {
 		"-max-window", c.MaxWindow,
 		"-frame", c.FrameSize,
 		"-socket-buffer", strconv.Itoa(c.SocketBuffer),
+		"-idle-timeout", c.IdleTimeout.String(),
+		"-slow-delay", c.MinSlowDelay.String(),
+		"-slow-rtt-factor", strconv.FormatFloat(c.SlowRTTFactor, 'g', -1, 64),
+		"-growth-gate", strconv.Itoa(c.GrowthGate),
 	}
 }
 
