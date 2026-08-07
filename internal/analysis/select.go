@@ -99,6 +99,16 @@ func streamMetric(stream StreamMetrics, metric string) (float64, error) {
 		return float64(stream.P95Buffered), nil
 	case "buffer_byte_seconds":
 		return stream.BufferByteSeconds, nil
+	case "peak_commitment":
+		return float64(stream.PeakCommitment), nil
+	case "mean_commitment":
+		return stream.MeanCommitment, nil
+	case "p95_commitment":
+		return float64(stream.P95Commitment), nil
+	case "commitment_byte_seconds":
+		return stream.CommitmentByteSeconds, nil
+	case "max_commitment_share":
+		return stream.MaxCommitmentShare, nil
 	case "max_budget_share":
 		return stream.MaxBudgetShare, nil
 	case "median_queue_age_us":

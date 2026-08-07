@@ -42,16 +42,17 @@ type RunMetrics struct {
 
 // SeriesPoint is one plot-ready state change aligned to the workload start.
 type SeriesPoint struct {
-	OffsetUS int64  `json:"offset_us"`
-	Event    string `json:"event"`
-	Role     string `json:"role"`
-	StreamID uint32 `json:"stream_id,omitempty"`
-	Task     string `json:"task,omitempty"`
-	Buffered uint64 `json:"buffered,omitempty"`
-	Window   uint64 `json:"window,omitempty"`
-	Budget   uint64 `json:"budget,omitempty"`
-	AgeUS    int64  `json:"age_us,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	OffsetUS   int64  `json:"offset_us"`
+	Event      string `json:"event"`
+	Role       string `json:"role"`
+	StreamID   uint32 `json:"stream_id,omitempty"`
+	Task       string `json:"task,omitempty"`
+	Buffered   uint64 `json:"buffered,omitempty"`
+	Commitment uint64 `json:"commitment,omitempty"`
+	Window     uint64 `json:"window,omitempty"`
+	Budget     uint64 `json:"budget,omitempty"`
+	AgeUS      int64  `json:"age_us,omitempty"`
+	Reason     string `json:"reason,omitempty"`
 }
 
 // TaskMetrics are application-level measurements from workload records.
@@ -94,6 +95,15 @@ type StreamMetrics struct {
 	P95Buffered       uint64  `json:"p95_buffered"`
 	BufferByteSeconds float64 `json:"buffer_byte_seconds"`
 	MaxBudgetShare    float64 `json:"max_budget_share"`
+
+	// Authorised commitment E_i = L_i - C_i: payload buffered plus credit the
+	// sender may still use. It is what the connection budget actually holds,
+	// and it is not the same quantity as the buffered payload above.
+	PeakCommitment        uint64  `json:"peak_commitment"`
+	MeanCommitment        float64 `json:"mean_commitment"`
+	P95Commitment         uint64  `json:"p95_commitment"`
+	CommitmentByteSeconds float64 `json:"commitment_byte_seconds"`
+	MaxCommitmentShare    float64 `json:"max_commitment_share"`
 
 	MedianQueueAgeUS int64 `json:"median_queue_age_us"`
 	P95QueueAgeUS    int64 `json:"p95_queue_age_us"`
@@ -155,6 +165,11 @@ type streamAccumulator struct {
 	buffer   uint64
 	segments []occupancySegment
 	ages     []int64
+
+	limit              uint64
+	consumed           uint64
+	commitment         uint64
+	commitmentSegments []occupancySegment
 
 	blockedSince int64
 	blockedNanos int64
@@ -241,12 +256,14 @@ func AnalyzeRun(input MetricInput) (RunMetrics, error) {
 				current.windowMax = event.NewWindow
 				current.windowLast = event.TimeNS
 			}
+			current.setLimit(event.Limit)
 		case telemetry.EventDataReceived:
 			current.metrics.BytesReceived += event.Bytes
 			current.setBuffer(event.Buffered)
 		case telemetry.EventDataConsumed:
 			current.metrics.BytesConsumed += event.Bytes
 			current.setBuffer(event.Buffered)
+			current.setConsumed(event.Consumed)
 			if event.AgeUS > 0 {
 				current.ages = append(current.ages, event.AgeUS)
 			}
@@ -265,6 +282,8 @@ func AnalyzeRun(input MetricInput) (RunMetrics, error) {
 				current.windowMax = event.NewWindow
 				current.windowLast = event.TimeNS
 			}
+			current.setConsumed(event.Consumed)
+			current.setLimit(event.Limit)
 		case telemetry.EventWindowIncrease:
 			current.transitionWindow(event.TimeNS, event.NewWindow, 1)
 			current.metrics.WindowIncreases++
@@ -295,7 +314,8 @@ func AnalyzeRun(input MetricInput) (RunMetrics, error) {
 			result.Series = append(result.Series, SeriesPoint{
 				OffsetUS: (event.TimeNS - origin) / 1000, Event: event.Event,
 				Role: event.Role, StreamID: event.StreamID, Task: current.metrics.Task,
-				Buffered: current.buffer, Window: current.windowCurrent,
+				Buffered: current.buffer, Commitment: current.commitment,
+				Window: current.windowCurrent,
 				Budget: event.Budget, AgeUS: event.AgeUS, Reason: event.Reason,
 			})
 		}
@@ -331,6 +351,8 @@ func (s *streamAccumulator) advance(now int64) {
 	duration := now - s.last
 	s.segments = append(s.segments, occupancySegment{value: s.buffer, duration: duration})
 	s.metrics.BufferByteSeconds += float64(s.buffer) * float64(duration) / float64(time.Second)
+	s.commitmentSegments = append(s.commitmentSegments, occupancySegment{value: s.commitment, duration: duration})
+	s.metrics.CommitmentByteSeconds += float64(s.commitment) * float64(duration) / float64(time.Second)
 	s.last = now
 }
 
@@ -338,6 +360,33 @@ func (s *streamAccumulator) setBuffer(value uint64) {
 	s.buffer = value
 	if value > s.metrics.PeakBuffered {
 		s.metrics.PeakBuffered = value
+	}
+}
+
+// setLimit and setConsumed take the two halves of E_i from the events that
+// carry them; stream_close reports L_i - R_i instead and must not be used here.
+func (s *streamAccumulator) setLimit(limit uint64) {
+	if limit > s.limit {
+		s.limit = limit
+	}
+	s.recomputeCommitment()
+}
+
+func (s *streamAccumulator) setConsumed(consumed uint64) {
+	if consumed > s.consumed {
+		s.consumed = consumed
+	}
+	s.recomputeCommitment()
+}
+
+func (s *streamAccumulator) recomputeCommitment() {
+	if s.limit <= s.consumed {
+		s.commitment = 0
+		return
+	}
+	s.commitment = s.limit - s.consumed
+	if s.commitment > s.metrics.PeakCommitment {
+		s.metrics.PeakCommitment = s.commitment
 	}
 }
 
@@ -378,12 +427,15 @@ func (s *streamAccumulator) finish(memoryBudget uint64) {
 	if activeNanos > 0 {
 		s.metrics.ActiveSeconds = float64(activeNanos) / float64(time.Second)
 		s.metrics.MeanBuffered = s.metrics.BufferByteSeconds / s.metrics.ActiveSeconds
+		s.metrics.MeanCommitment = s.metrics.CommitmentByteSeconds / s.metrics.ActiveSeconds
 		s.metrics.BlockedSeconds = float64(s.blockedNanos) / float64(time.Second)
 		s.metrics.BlockedRatio = float64(s.blockedNanos) / float64(activeNanos)
 	}
 	s.metrics.P95Buffered = weightedOccupancyPercentile(s.segments, 0.95)
+	s.metrics.P95Commitment = weightedOccupancyPercentile(s.commitmentSegments, 0.95)
 	if memoryBudget > 0 {
 		s.metrics.MaxBudgetShare = float64(s.metrics.PeakBuffered) / float64(memoryBudget)
+		s.metrics.MaxCommitmentShare = float64(s.metrics.PeakCommitment) / float64(memoryBudget)
 	}
 	slices.Sort(s.ages)
 	s.metrics.MedianQueueAgeUS = intPercentile(s.ages, 0.50)

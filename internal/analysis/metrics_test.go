@@ -94,6 +94,55 @@ func TestAnalyzeRunReconstructsStreamAndTaskMetrics(t *testing.T) {
 	}
 }
 
+func TestAnalyzeRunSeparatesCommitmentFromBufferedPayload(t *testing.T) {
+	base := int64(time.Second)
+	scenario := &workload.Scenario{
+		Name: "one", Duration: workload.Duration(10 * time.Second),
+		Tasks: []workload.Task{{Name: "bulk", Kind: workload.KindBulk, Target: "127.0.0.1:9080", Bytes: 1000}},
+	}
+	records := []workload.Record{{
+		TimeNS: base, Task: "bulk", Kind: string(workload.KindBulk), DurationUS: 4_000_000, Bytes: 1000,
+	}}
+	// A stream authorised to 1000 that buffers almost nothing: the budget is
+	// held by credit the sender may still use, not by queued payload.
+	events := []telemetry.Event{
+		{TimeNS: base, Event: telemetry.EventStreamOpen, Role: "agent", StreamID: 1, NewWindow: 1000, Limit: 1000},
+		{TimeNS: base + int64(time.Second), Event: telemetry.EventDataReceived, Role: "agent", StreamID: 1, Bytes: 10, Buffered: 10},
+		{TimeNS: base + int64(2*time.Second), Event: telemetry.EventDataConsumed, Role: "agent", StreamID: 1, Bytes: 10, Buffered: 0, Consumed: 10},
+		{TimeNS: base + int64(3*time.Second), Event: telemetry.EventWindowUpdate, Role: "agent", StreamID: 1, NewWindow: 1000, Limit: 1010, Consumed: 10},
+		{TimeNS: base + int64(4*time.Second), Event: telemetry.EventStreamClose, Role: "agent", StreamID: 1, Target: "10.10.2.2:9080", Limit: 5},
+	}
+	got, err := AnalyzeRun(MetricInput{
+		Scenario: scenario, Records: records, Events: events, MemoryBudget: 2000,
+		AgentStatus: &StatusSnapshot{}, GatewayStatus: &StatusSnapshot{},
+	})
+	if err != nil {
+		t.Fatalf("analyze: %v", err)
+	}
+	stream := got.Streams[0]
+	if stream.PeakBuffered != 10 {
+		t.Fatalf("peak buffered = %d, want 10", stream.PeakBuffered)
+	}
+	if stream.PeakCommitment != 1000 {
+		t.Fatalf("peak commitment = %d, want 1000", stream.PeakCommitment)
+	}
+	if stream.MaxCommitmentShare != 0.5 {
+		t.Fatalf("max commitment share = %f, want 0.5", stream.MaxCommitmentShare)
+	}
+	// Occupancy would report this stream as nearly free; commitment does not.
+	if stream.CommitmentByteSeconds <= stream.BufferByteSeconds*10 {
+		t.Fatalf("commitment %f did not dominate buffered %f",
+			stream.CommitmentByteSeconds, stream.BufferByteSeconds)
+	}
+	if stream.PeakCommitment < stream.PeakBuffered {
+		t.Fatal("commitment fell below buffered payload, which E_i >= B_i forbids")
+	}
+	// stream_close reports L_i - R_i and must not be read as an absolute limit.
+	if stream.ResidualAuthorization != 5 {
+		t.Fatalf("residual authorisation = %d, want 5", stream.ResidualAuthorization)
+	}
+}
+
 func TestAnalyzeRunRejectsMissingInputsAndUnorderedEvents(t *testing.T) {
 	if _, err := AnalyzeRun(MetricInput{}); err == nil {
 		t.Fatal("empty input was accepted")

@@ -71,6 +71,17 @@ func TestBatchCriteriaRequireBaselineContentionAndHeadroom(t *testing.T) {
 	}
 }
 
+func TestBatchCriteriaDropContentionOnAnUnshapedProfile(t *testing.T) {
+	profile := experiment.NetworkProfile{Name: "lan", RTTMillis: 4}
+	cfg := criteriaFor("batch", profile, 64<<10, 1<<20, 16<<10)
+	if cfg.RequireContention["static-large"] {
+		t.Fatal("unshaped profile requires connection contention")
+	}
+	if len(cfg.MinGoodputMbps) != 0 {
+		t.Fatalf("unshaped profile has a goodput floor: %v", cfg.MinGoodputMbps)
+	}
+}
+
 func TestApplyScenarioCriteriaExemptsIsolatedSSH(t *testing.T) {
 	cfg := criteriaConfig{
 		RequireContention:   map[string]bool{"static-large": true},
@@ -84,6 +95,35 @@ func TestApplyScenarioCriteriaExemptsIsolatedSSH(t *testing.T) {
 	}
 	if len(cfg.MinGoodputMbps) != 0 {
 		t.Fatalf("isolated SSH has bulk goodput gates: %v", cfg.MinGoodputMbps)
+	}
+}
+
+func TestApplyScenarioCriteriaSharesGoodputFloorBetweenBulkStreams(t *testing.T) {
+	newConfig := func() criteriaConfig {
+		return criteriaConfig{
+			RequireContention:   map[string]bool{"static-large": true},
+			MinGoodputMbps:      map[string]float64{"static-large": 35},
+			ExpectedGoodputMbps: map[string]float64{},
+		}
+	}
+	bulk := func(names ...string) *workload.Scenario {
+		scenario := &workload.Scenario{}
+		for _, name := range names {
+			scenario.Tasks = append(scenario.Tasks, workload.Task{Name: name, Kind: workload.KindBulk})
+		}
+		return scenario
+	}
+
+	single := newConfig()
+	applyScenarioCriteria(&single, bulk("bulk"), 1<<20, 2<<20)
+	if single.MinGoodputMbps["static-large"] != 35 {
+		t.Fatalf("one bulk stream floor = %f, want 35", single.MinGoodputMbps["static-large"])
+	}
+
+	four := newConfig()
+	applyScenarioCriteria(&four, bulk("bulk-1", "bulk-2", "bulk-3", "bulk-4"), 1<<20, 2<<20)
+	if four.MinGoodputMbps["static-large"] != 8.75 {
+		t.Fatalf("four bulk streams floor = %f, want 8.75", four.MinGoodputMbps["static-large"])
 	}
 }
 

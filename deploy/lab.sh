@@ -11,9 +11,11 @@ usage() {
 usage: deploy/lab.sh build
        deploy/lab.sh deploy
        deploy/lab.sh fetch
+       deploy/lab.sh status
        deploy/lab.sh dry-run [labrun flags]
        deploy/lab.sh calibrate [labrun flags]
        deploy/lab.sh batch [labrun flags]
+       deploy/lab.sh overnight
 EOF
 }
 
@@ -142,6 +144,18 @@ case "${1:-}" in
         load_config
         deploy_files
         run_and_fetch -mode batch "$@"
+        ;;
+    status)
+        load_config
+        remote_run bash experiments/scripts/status.sh
+        ;;
+    overnight)
+        load_config
+        deploy_files
+        # setsid detaches from the SSH session so the queue survives disconnection.
+        printf -v launch 'cd %q && mkdir -p experiments/out && setsid nohup bash experiments/scripts/overnight.sh %q > experiments/out/overnight.log 2>&1 < /dev/null & sleep 1; pgrep -x labrun > /dev/null && echo "queue started" || echo "queue did not start"' \
+            "$LAB_DIR" "$LAB_USER"
+        ssh "${ssh_opts[@]}" "$remote" "$launch"
         ;;
     help|-h|--help)
         usage

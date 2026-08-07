@@ -255,8 +255,11 @@ func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxW
 		cfg.GoodputTolerance = 0.25
 		return cfg
 	}
-	cfg.RequireContention["static-large"] = true
+	// Aggregate credit only binds when the path constrains the sender. On an
+	// unshaped profile the receiver keeps up, so absent contention is the
+	// expected result rather than a broken run.
 	if profile.BandwidthMbit > 0 {
+		cfg.RequireContention["static-large"] = true
 		cfg.MinGoodputMbps["static-large"] = profile.BandwidthMbit * 0.70
 	}
 	return cfg
@@ -269,7 +272,24 @@ func applyScenarioCriteria(cfg *criteriaConfig, scenario *workload.Scenario, max
 	if goodputTask(scenario) == "" {
 		cfg.MinGoodputMbps = make(map[string]float64)
 		cfg.ExpectedGoodputMbps = make(map[string]float64)
+		return
 	}
+	// The floor is checked on one task, but concurrent bulk streams share the shaped link.
+	if shares := bulkTaskCount(scenario); shares > 1 {
+		for policy, floor := range cfg.MinGoodputMbps {
+			cfg.MinGoodputMbps[policy] = floor / float64(shares)
+		}
+	}
+}
+
+func bulkTaskCount(scenario *workload.Scenario) int {
+	count := 0
+	for _, task := range scenario.Tasks {
+		if task.Kind == workload.KindBulk {
+			count++
+		}
+	}
+	return count
 }
 
 func scenarioCanContend(scenario *workload.Scenario, maxWindow, budget uint64) bool {

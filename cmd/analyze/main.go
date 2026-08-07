@@ -371,12 +371,13 @@ func writeCSV(dir string, metrics analysis.RunMetrics) error {
 		return err
 	}
 	series := csv.NewWriter(seriesFile)
-	_ = series.Write([]string{"offset_us", "event", "role", "stream_id", "task", "buffered", "window", "budget", "age_us", "reason"})
+	_ = series.Write([]string{"offset_us", "event", "role", "stream_id", "task", "buffered", "commitment", "window", "budget", "age_us", "reason"})
 	for _, point := range metrics.Series {
 		_ = series.Write([]string{
 			strconv.FormatInt(point.OffsetUS, 10), point.Event, point.Role,
 			strconv.FormatUint(uint64(point.StreamID), 10), point.Task,
-			strconv.FormatUint(point.Buffered, 10), strconv.FormatUint(point.Window, 10),
+			strconv.FormatUint(point.Buffered, 10), strconv.FormatUint(point.Commitment, 10),
+			strconv.FormatUint(point.Window, 10),
 			strconv.FormatUint(point.Budget, 10), strconv.FormatInt(point.AgeUS, 10), point.Reason,
 		})
 	}
