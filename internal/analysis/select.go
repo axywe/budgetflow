@@ -119,6 +119,8 @@ func streamMetric(stream StreamMetrics, metric string) (float64, error) {
 		return float64(stream.WindowIncreases), nil
 	case "window_decreases":
 		return float64(stream.WindowDecreases), nil
+	case "window_resets":
+		return float64(stream.WindowResets), nil
 	case "direction_changes":
 		return float64(stream.DirectionChanges), nil
 	case "oscillation_amplitude":

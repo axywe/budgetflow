@@ -20,6 +20,7 @@ accumulation, and a reproducible evaluation of when that helps.
 | --- | --- |
 | [docs/PROPOSAL.md](docs/PROPOSAL.md) | the full research plan: question, hypotheses, algorithm, metrics, methodology, schedule |
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | what is built, how it works and why it is built this way |
+| [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken so far, and what is still unmeasured |
 | [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |

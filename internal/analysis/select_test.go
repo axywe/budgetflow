@@ -8,6 +8,7 @@ func TestMetricValueSelectsPrimaryTaskStreamAndConnectionMetrics(t *testing.T) {
 		Streams: []StreamMetrics{
 			{Role: "agent", Task: "bulk", BlockedRatio: 0.2},
 			{Role: "agent", Task: "slow-download", PeakBuffered: 100, BufferByteSeconds: 250},
+			{Role: "gateway", Task: "stopper", WindowResets: 1, WindowDecreases: 0},
 		},
 		Connection: ConnectionMetrics{ConnectionBlocked: 7},
 		Control:    ControlMetrics{ControlByteFraction: 0.01},
@@ -21,6 +22,9 @@ func TestMetricValueSelectsPrimaryTaskStreamAndConnectionMetrics(t *testing.T) {
 		{selector: "stream:agent:bulk:blocked_ratio", want: 0.2},
 		{selector: "stream:agent:slow-download:peak_buffered", want: 100},
 		{selector: "stream:agent:slow-download:buffer_byte_seconds", want: 250},
+		// The idle reset is a distinct event from a window decrease.
+		{selector: "stream:gateway:stopper:window_resets", want: 1},
+		{selector: "stream:gateway:stopper:window_decreases", want: 0},
 		{selector: "connection:connection_blocked", want: 7},
 		{selector: "control:control_byte_fraction", want: 0.01},
 	}
