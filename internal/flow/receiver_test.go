@@ -2,6 +2,7 @@ package flow_test
 
 import (
 	"errors"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -144,16 +145,63 @@ func TestWindowUpdateFollowsTheThreshold(t *testing.T) {
 	if grants := r.OnConsumed(1, half); len(grants) != 0 {
 		t.Fatalf("update issued at exactly half the window: %v", grants)
 	}
-	grants := r.OnConsumed(1, 1)
+	// Credit is replenished on the quantum grid, so an advance that does not
+	// reach the next boundary cannot move the limit.
+	if grants := r.OnConsumed(1, 1); len(grants) != 0 {
+		t.Fatalf("a one byte advance inside the quantum issued %v", grants)
+	}
+	grants := r.OnConsumed(1, cfg.CreditQuantum-1)
 	got, ok := grantFor(grants, 1)
 	if !ok {
-		t.Fatalf("no update once the commitment dropped below half the window: %v", grants)
+		t.Fatalf("no update once consumption crossed the next quantum: %v", grants)
 	}
-	if want := half + 1 + cfg.MinWindow; got != want {
-		t.Fatalf("announced limit = %d, want C_i + W_i = %d", got, want)
+	if want := half + cfg.CreditQuantum + cfg.MinWindow; got != want {
+		t.Fatalf("announced limit = %d, want the grid base + W_i = %d", got, want)
 	}
 	if err := r.CheckInvariants(); err != nil {
 		t.Fatalf("invariants: %v", err)
+	}
+}
+
+// The same total consumption must produce the same grants however the local
+// socket split it, or throughput would depend on partial writes. Invariance
+// holds because the quantum matches the frame the peer delivers.
+func TestCreditReplenishmentIsPartitionInvariant(t *testing.T) {
+	cfg := testConfig()
+	replay := func(chunks []uint64) []uint64 {
+		r, _ := newReceiver(t, cfg, cfg.MinWindow)
+		if _, err := r.OpenStream(1); err != nil {
+			t.Fatalf("OpenStream: %v", err)
+		}
+		var limits []uint64
+		for _, chunk := range chunks {
+			state := streamState(t, r, 1)
+			if pending := state.MaxOffset - state.Received; pending > 0 {
+				if err := r.OnData(1, state.Received, pending); err != nil {
+					t.Fatalf("OnData: %v", err)
+				}
+			}
+			if limit, ok := grantFor(r.OnConsumed(1, chunk), 1); ok {
+				limits = append(limits, limit)
+			}
+		}
+		return limits
+	}
+
+	frame := cfg.CreditQuantum
+	head := frame - frame/4 - 7 // an uneven split, as a real socket produces
+	var whole, split []uint64
+	for i := 0; i < 12; i++ {
+		whole = append(whole, frame)
+		split = append(split, head, frame-head)
+	}
+
+	wholeLimits, splitLimits := replay(whole), replay(split)
+	if len(wholeLimits) == 0 {
+		t.Fatal("the whole-frame replay produced no grant")
+	}
+	if !reflect.DeepEqual(wholeLimits, splitLimits) {
+		t.Fatalf("grants differ by partition:\n whole = %v\n split = %v", wholeLimits, splitLimits)
 	}
 }
 

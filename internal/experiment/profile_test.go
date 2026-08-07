@@ -16,20 +16,42 @@ func TestParseProfileAndCalibrationTargets(t *testing.T) {
 	if profile.Name != "wan" || profile.RTTMillis != 80 || profile.BandwidthMbit != 50 {
 		t.Fatalf("profile = %+v", profile)
 	}
-	targets := CalibrationTargets(profile, 64<<10, 1<<20)
-	if targets["static-small"] != 6.5536 {
-		t.Errorf("static-small = %.6f, want 6.553600", targets["static-small"])
+	targets := CalibrationTargets(profile, 64<<10, 1<<20, 16<<10, 0.5)
+	// One 48 KiB grant per 80 ms round trip, not one whole 64 KiB window.
+	if targets["static-small"] != 4.9152 {
+		t.Errorf("static-small = %.6f, want 4.915200", targets["static-small"])
 	}
 	if targets["static-large"] != 50 {
 		t.Errorf("static-large = %.6f, want 50", targets["static-large"])
 	}
 }
 
+func TestCalibrationGrantIsQuantisedToWholeFrames(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		window    uint64
+		frame     uint64
+		threshold float64
+		want      uint64
+	}{
+		{"pre-registered W_min", 64 << 10, 16 << 10, 0.5, 48 << 10},
+		{"pre-registered W_max", 1 << 20, 16 << 10, 0.5, 528 << 10},
+		{"grant cannot exceed the window", 16 << 10, 16 << 10, 0.5, 16 << 10},
+		{"unusable threshold falls back to the window", 64 << 10, 16 << 10, 0, 64 << 10},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := CalibrationGrant(c.window, c.frame, c.threshold); got != c.want {
+				t.Errorf("grant = %d, want %d", got, c.want)
+			}
+		})
+	}
+}
+
 func TestCalibrationTargetCannotExceedShapedRate(t *testing.T) {
-	profile := NetworkProfile{Name: "wan", RTTMillis: 80, BandwidthMbit: 5}
-	targets := CalibrationTargets(profile, 64<<10, 1<<20)
-	if targets["static-small"] != 5 || targets["static-large"] != 5 {
-		t.Fatalf("targets = %v, want both capped at 5", targets)
+	profile := NetworkProfile{Name: "wan", RTTMillis: 80, BandwidthMbit: 3}
+	targets := CalibrationTargets(profile, 64<<10, 1<<20, 16<<10, 0.5)
+	if targets["static-small"] != 3 || targets["static-large"] != 3 {
+		t.Fatalf("targets = %v, want both capped at 3", targets)
 	}
 }
 

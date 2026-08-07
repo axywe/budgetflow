@@ -43,6 +43,7 @@ func smallFlow() flow.Config {
 	cfg.MemoryBudget = 128 << 10
 	cfg.MinWindow = 16 << 10
 	cfg.MaxWindow = 32 << 10
+	cfg.CreditQuantum = 4 << 10
 	return cfg
 }
 
@@ -739,6 +740,22 @@ func TestControlFramesOvertakeQueuedPayload(t *testing.T) {
 			opened <- s
 		}
 	}()
+
+	for {
+		select {
+		case f, ok := <-peer.frames:
+			if !ok {
+				t.Fatal("the connection closed before OPEN arrived")
+			}
+			if f.Type == protocol.FrameOpen && f.StreamID == 1 {
+				goto openReceived
+			}
+		case <-ctx.Done():
+			t.Fatal("OPEN did not arrive")
+		}
+	}
+
+openReceived:
 	peer.send(t, protocol.MaxData(1<<30))
 	peer.send(t, protocol.OpenOK(1))
 	peer.send(t, protocol.MaxStreamData(1, 1<<30))

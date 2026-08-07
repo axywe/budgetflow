@@ -81,6 +81,10 @@ type Config struct {
 	// UpdateThreshold is the fraction of the target window below which a new
 	// window update is issued.
 	UpdateThreshold float64
+	// CreditQuantum is the consumed-byte grid that credit is replenished on.
+	// Consumption stays byte accurate; only the offset the limit is measured
+	// from is snapped, so a partial local write cannot change a grant.
+	CreditQuantum uint64
 }
 
 // DefaultConfig returns the pre-registered parameter set of the thesis:
@@ -95,6 +99,7 @@ func DefaultConfig() Config {
 		MinSlowDelay:    100 * time.Millisecond,
 		GrowthGate:      2,
 		UpdateThreshold: 0.5,
+		CreditQuantum:   16 << 10,
 	}
 }
 
@@ -113,6 +118,12 @@ func (c Config) Validate() error {
 		return fmt.Errorf("%w: growth gate must be at least one epoch", ErrInvalidConfig)
 	case c.UpdateThreshold <= 0 || c.UpdateThreshold >= 1:
 		return fmt.Errorf("%w: update threshold must be in (0,1)", ErrInvalidConfig)
+	case c.CreditQuantum == 0:
+		return fmt.Errorf("%w: credit quantum must be positive", ErrInvalidConfig)
+	// A blocked peer that has consumed everything holds less than one quantum
+	// off the grid; the grant must still be due, or the stream would stall.
+	case float64(c.CreditQuantum) > c.UpdateThreshold*float64(c.MinWindow):
+		return fmt.Errorf("%w: credit quantum exceeds the update threshold of the minimum window", ErrInvalidConfig)
 	case c.SlowRTTFactor <= 0:
 		return fmt.Errorf("%w: slow RTT factor must be positive", ErrInvalidConfig)
 	}
@@ -501,7 +512,11 @@ func (r *Receiver) Tick() []Grant {
 func (r *Receiver) evaluateLocked(s *ReceiveFlowState, now time.Time) []Grant {
 	var grants []Grant
 
-	committed := s.MaxOffset - s.ConsumedOffset
+	// Credit is replenished from the consumed offset snapped down to the
+	// quantum, so how the local socket partitioned a write cannot change
+	// either the moment of the grant or its size.
+	base := s.ConsumedOffset - s.ConsumedOffset%r.cfg.CreditQuantum
+	committed := s.MaxOffset - base
 	threshold := uint64(float64(s.TargetWindow) * r.cfg.UpdateThreshold)
 	if committed < threshold {
 		if r.observer != nil {
@@ -509,7 +524,7 @@ func (r *Receiver) evaluateLocked(s *ReceiveFlowState, now time.Time) []Grant {
 		}
 		previous := s.TargetWindow
 		s.TargetWindow = r.clampWindow(r.policy.TargetWindow(s.StreamID))
-		desired := s.ConsumedOffset + s.TargetWindow
+		desired := base + s.TargetWindow
 		// A limit is never lowered: credit that was already announced cannot
 		// be revoked. A reduced target only slows down future updates.
 		if desired > s.MaxOffset {

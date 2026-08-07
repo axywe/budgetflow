@@ -22,6 +22,7 @@ func pair(t *testing.T, policy string) (*tunnel.Conn, *tunnel.Conn) {
 	flowCfg.MemoryBudget = 256 << 10
 	flowCfg.MinWindow = 16 << 10
 	flowCfg.MaxWindow = 64 << 10
+	flowCfg.CreditQuantum = 4 << 10
 
 	clientCfg := tunnel.DefaultConfig(tunnel.RoleClient)
 	clientCfg.Policy = policy

@@ -86,6 +86,9 @@ remote_run() {
 
 deploy_files() {
     build_linux
+    # LAB_DIR itself cannot be created by remote_run, which cd's into it first.
+    printf -v bootstrap 'mkdir -p %q' "$LAB_DIR"
+    ssh "${ssh_opts[@]}" "$remote" "$bootstrap"
     remote_run mkdir -p bin/linux-amd64 experiments
     rsync -az --delete -e "$rsync_shell" \
         bin/linux-amd64/ "$remote:$LAB_DIR/bin/linux-amd64/"

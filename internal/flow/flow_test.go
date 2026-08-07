@@ -13,6 +13,7 @@ func testConfig() flow.Config {
 	cfg.MemoryBudget = 512 << 10
 	cfg.MinWindow = 16 << 10
 	cfg.MaxWindow = 128 << 10
+	cfg.CreditQuantum = 4 << 10
 	return cfg
 }
 

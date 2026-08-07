@@ -20,6 +20,7 @@ accumulation, and a reproducible evaluation of when that helps.
 | --- | --- |
 | [docs/PROPOSAL.md](docs/PROPOSAL.md) | the full research plan: question, hypotheses, algorithm, metrics, methodology, schedule |
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | what is built, how it works and why it is built this way |
+| [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
 | [experiments/analysis/README.md](experiments/analysis/README.md) | event log schema and the metrics derived from it |
@@ -201,8 +202,10 @@ Both endpoints accept the same parameter flags: `-budget`, `-min-window`,
 
 The pre-registered parameter set is `Q = 16 KiB`, `W_min = 4Q = 64 KiB`,
 pilot candidate `M = 2 MiB`, `W_max = 1 MiB`, update threshold `50%`, growth
-gate two epochs. The pilot freezes `M`; a baseline must emit
-`CONNECTION_BLOCKED`, otherwise it did not exercise the shared budget.
+gate two epochs. Receive credit is replenished on the `Q` grid, so a grant
+cannot depend on how the local socket split a write. The pilot freezes `M`; a
+baseline must emit `CONNECTION_BLOCKED`, otherwise it did not exercise the
+shared budget.
 
 ## Measurement
 

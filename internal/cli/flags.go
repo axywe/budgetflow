@@ -118,6 +118,7 @@ func (f *FlowFlags) TunnelConfig(role tunnel.Role) (tunnel.Config, telemetry.Rec
 		MinSlowDelay:    f.MinSlowDelay,
 		GrowthGate:      f.GrowthGate,
 		UpdateThreshold: flow.DefaultConfig().UpdateThreshold,
+		CreditQuantum:   uint64(f.FrameSize),
 	}
 	cfg.MaxDataFrame = int(f.FrameSize)
 	cfg.SendQueueBytes = int(f.SendQueue)

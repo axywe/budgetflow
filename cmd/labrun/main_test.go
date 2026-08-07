@@ -48,11 +48,11 @@ func TestGoodputTaskFindsBulkOnlyWhenPresent(t *testing.T) {
 
 func TestCalibrationCriteriaComeFromProfile(t *testing.T) {
 	profile := experiment.NetworkProfile{Name: "wan", RTTMillis: 80, BandwidthMbit: 50}
-	cfg := criteriaFor("calibrate", profile, 64<<10, 1<<20)
+	cfg := criteriaFor("calibrate", profile, 64<<10, 1<<20, 16<<10)
 	if cfg.RequireContention["static-small"] || cfg.RequireContention["static-large"] {
 		t.Fatalf("calibration unexpectedly requires contention: %v", cfg.RequireContention)
 	}
-	if cfg.ExpectedGoodputMbps["static-small"] != 6.5536 || cfg.ExpectedGoodputMbps["static-large"] != 50 {
+	if cfg.ExpectedGoodputMbps["static-small"] != 4.9152 || cfg.ExpectedGoodputMbps["static-large"] != 50 {
 		t.Fatalf("calibration targets = %v", cfg.ExpectedGoodputMbps)
 	}
 	if cfg.GoodputTolerance != 0.25 {
@@ -62,7 +62,7 @@ func TestCalibrationCriteriaComeFromProfile(t *testing.T) {
 
 func TestBatchCriteriaRequireBaselineContentionAndHeadroom(t *testing.T) {
 	profile := experiment.NetworkProfile{Name: "wan", RTTMillis: 80, BandwidthMbit: 50}
-	cfg := criteriaFor("batch", profile, 64<<10, 1<<20)
+	cfg := criteriaFor("batch", profile, 64<<10, 1<<20, 16<<10)
 	if !cfg.RequireContention["static-large"] || cfg.RequireContention["adaptive"] {
 		t.Fatalf("contention criteria = %v", cfg.RequireContention)
 	}

@@ -21,6 +21,7 @@ import (
 
 	"github.com/clawud/budgetflow/internal/cli"
 	"github.com/clawud/budgetflow/internal/experiment"
+	"github.com/clawud/budgetflow/internal/flow"
 	"github.com/clawud/budgetflow/internal/workload"
 )
 
@@ -160,7 +161,11 @@ func run(ctx context.Context, out io.Writer, opts options) error {
 	if err != nil {
 		return err
 	}
-	criteria := criteriaFor(opts.mode, profile, minWindow, maxWindow)
+	frameSize, err := parseSize(opts.frameSize)
+	if err != nil {
+		return err
+	}
+	criteria := criteriaFor(opts.mode, profile, minWindow, maxWindow, frameSize)
 	memoryBudget, err := parseSize(opts.budget)
 	if err != nil {
 		return err
@@ -225,7 +230,7 @@ type criteriaConfig struct {
 	GoodputTolerance    float64
 }
 
-func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxWindow uint64) criteriaConfig {
+func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxWindow, frame uint64) criteriaConfig {
 	cfg := criteriaConfig{
 		RequireContention:   make(map[string]bool),
 		MinGoodputMbps:      make(map[string]float64),
@@ -233,7 +238,8 @@ func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxW
 		GoodputTolerance:    0.20,
 	}
 	if mode == "calibrate" {
-		cfg.ExpectedGoodputMbps = experiment.CalibrationTargets(profile, minWindow, maxWindow)
+		cfg.ExpectedGoodputMbps = experiment.CalibrationTargets(profile, minWindow, maxWindow,
+			frame, flow.DefaultConfig().UpdateThreshold)
 		cfg.GoodputTolerance = 0.25
 		return cfg
 	}

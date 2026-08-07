@@ -43,11 +43,29 @@ func ParseProfile(r io.Reader) (NetworkProfile, error) {
 	return profile, nil
 }
 
-// CalibrationTargets returns the analytical window/RTT bounds in Mbit/s,
-// capped by a shaped rate when the profile has one.
-func CalibrationTargets(profile NetworkProfile, minWindow, maxWindow uint64) map[string]float64 {
+// CalibrationGrant is the credit one window update carries. The receiver
+// grants when the outstanding credit falls below UpdateThreshold * W, and
+// consumption advances in whole DATA frames, so the grant is quantised to
+// the first frame boundary past (1-threshold) * W rather than being W itself.
+func CalibrationGrant(window, frame uint64, updateThreshold float64) uint64 {
+	if frame == 0 || window == 0 || updateThreshold <= 0 || updateThreshold >= 1 {
+		return window
+	}
+	grant := (uint64(float64(window)*(1-updateThreshold))/frame + 1) * frame
+	if grant > window {
+		return window
+	}
+	return grant
+}
+
+// CalibrationTargets returns the analytical grant/RTT bounds in Mbit/s,
+// capped by a shaped rate when the profile has one. A window-limited stream
+// advances by one grant per control-loop round trip, so the grant, not the
+// window, is what the pipeline has to reproduce.
+func CalibrationTargets(profile NetworkProfile, minWindow, maxWindow, frame uint64, updateThreshold float64) map[string]float64 {
 	target := func(window uint64) float64 {
-		mbps := float64(window) * 8 / (profile.RTTMillis / 1000) / 1_000_000
+		grant := CalibrationGrant(window, frame, updateThreshold)
+		mbps := float64(grant) * 8 / (profile.RTTMillis / 1000) / 1_000_000
 		if profile.BandwidthMbit > 0 {
 			mbps = math.Min(mbps, profile.BandwidthMbit)
 		}
