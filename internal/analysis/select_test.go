@@ -7,8 +7,10 @@ func TestMetricValueSelectsPrimaryTaskStreamAndConnectionMetrics(t *testing.T) {
 		Tasks: []TaskMetrics{{Task: "ssh", P95DurationUS: 1234}, {Task: "bulk", GoodputBitsPerSecond: 42}},
 		Streams: []StreamMetrics{
 			{Role: "agent", Task: "bulk", BlockedRatio: 0.2},
-			{Role: "agent", Task: "slow-download", PeakBuffered: 100, BufferByteSeconds: 250},
-			{Role: "gateway", Task: "stopper", WindowResets: 1, WindowDecreases: 0},
+			{Role: "agent", Task: "slow-download", PeakBuffered: 100, BufferByteSeconds: 250,
+				PeakCommitment: 400, CommitmentByteSeconds: 900},
+			{Role: "gateway", Task: "stopper", WindowResets: 1, WindowDecreases: 0,
+				PeakWindow: 1 << 20, FinalWindow: 64 << 10, ResidualAuthorization: 64 << 10},
 		},
 		Connection: ConnectionMetrics{ConnectionBlocked: 7},
 		Control:    ControlMetrics{ControlByteFraction: 0.01},
@@ -22,9 +24,16 @@ func TestMetricValueSelectsPrimaryTaskStreamAndConnectionMetrics(t *testing.T) {
 		{selector: "stream:agent:bulk:blocked_ratio", want: 0.2},
 		{selector: "stream:agent:slow-download:peak_buffered", want: 100},
 		{selector: "stream:agent:slow-download:buffer_byte_seconds", want: 250},
+		{selector: "stream:agent:slow-download:peak_commitment", want: 400},
+		{selector: "stream:agent:slow-download:commitment_byte_seconds", want: 900},
 		// The idle reset is a distinct event from a window decrease.
 		{selector: "stream:gateway:stopper:window_resets", want: 1},
 		{selector: "stream:gateway:stopper:window_decreases", want: 0},
+		// Retained target and unused credit are separate quantities: scenario 5
+		// separates the policies on the first and not on the second.
+		{selector: "stream:gateway:stopper:peak_window", want: 1 << 20},
+		{selector: "stream:gateway:stopper:final_window", want: 64 << 10},
+		{selector: "stream:gateway:stopper:residual_authorization", want: 64 << 10},
 		{selector: "connection:connection_blocked", want: 7},
 		{selector: "control:control_byte_fraction", want: 0.01},
 	}

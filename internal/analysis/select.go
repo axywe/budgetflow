@@ -125,6 +125,10 @@ func streamMetric(stream StreamMetrics, metric string) (float64, error) {
 		return stream.BlockedRatio, nil
 	case "residual_authorization":
 		return float64(stream.ResidualAuthorization), nil
+	case "peak_window":
+		return float64(stream.PeakWindow), nil
+	case "final_window":
+		return float64(stream.FinalWindow), nil
 	case "window_increases":
 		return float64(stream.WindowIncreases), nil
 	case "window_decreases":

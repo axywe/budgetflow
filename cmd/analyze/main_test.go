@@ -15,9 +15,10 @@ import (
 func TestWriteCSVCreatesPlotReadyTaskAndStreamTables(t *testing.T) {
 	dir := t.TempDir()
 	metrics := analysis.RunMetrics{
-		Tasks:   []analysis.TaskMetrics{{Task: "ssh", Kind: "ssh", Completed: 2, P95DurationUS: 123}},
-		Streams: []analysis.StreamMetrics{{Role: "agent", StreamID: 5, Task: "ssh", PeakBuffered: 64}},
-		Series:  []analysis.SeriesPoint{{OffsetUS: 100, Event: "data_received", Role: "agent", StreamID: 5, Task: "ssh", Buffered: 64}},
+		Tasks: []analysis.TaskMetrics{{Task: "ssh", Kind: "ssh", Completed: 2, P95DurationUS: 123}},
+		Streams: []analysis.StreamMetrics{{Role: "agent", StreamID: 5, Task: "ssh", PeakBuffered: 64,
+			PeakCommitment: 256, FinalWindow: 128}},
+		Series: []analysis.SeriesPoint{{OffsetUS: 100, Event: "data_received", Role: "agent", StreamID: 5, Task: "ssh", Buffered: 64, Commitment: 256}},
 	}
 	if err := writeCSV(dir, metrics); err != nil {
 		t.Fatalf("write CSV: %v", err)
@@ -30,6 +31,15 @@ func TestWriteCSVCreatesPlotReadyTaskAndStreamTables(t *testing.T) {
 	}
 	if !strings.Contains(string(streams), "role,stream_id,task") || !strings.Contains(string(streams), "agent,5,ssh") {
 		t.Errorf("streams.csv:\n%s", streams)
+	}
+	// E_i is the primary resource metric, so it has to reach the plot tables.
+	for _, column := range []string{"peak_commitment", "commitment_byte_seconds", "final_window", "window_resets"} {
+		if !strings.Contains(string(streams), column) {
+			t.Errorf("streams.csv is missing %q:\n%s", column, streams)
+		}
+	}
+	if !strings.Contains(string(series), "buffered,commitment,window") {
+		t.Errorf("series.csv:\n%s", series)
 	}
 	if !strings.Contains(string(series), "offset_us,event,role") || !strings.Contains(string(series), "100,data_received,agent,5,ssh") {
 		t.Errorf("series.csv:\n%s", series)

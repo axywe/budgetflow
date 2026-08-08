@@ -7,14 +7,17 @@ A multiplexed TCP tunnel in Go with two level receive flow control, a hard
 authorization budget over receive credit and four interchangeable window
 policies, built to answer one question experimentally:
 
-> To what extent can adapting the individual receive windows of logical streams
-> from the actual release of buffered data let a multiplexed TCP tunnel manage
-> heterogeneous streams under a fixed total memory budget, and under which
-> conditions does that adaptation beat, or fail to beat, static windows?
+> To what extent can prospective per stream receive-credit backoff improve
+> resource efficiency over growth-only autotuning when heterogeneous logical
+> streams share a hard aggregate authorization budget under monotone,
+> non-revocable absolute credit limits?
 
-The contribution is not the existence of window auto-tuning. It is a
-budget-aware policy that complements growth with a reaction to sustained
-accumulation, and a reproducible evaluation of when that helps.
+Neither adaptive credit allocation nor receive-window autotuning is claimed as
+novel; both are established prior art. What is studied here is what should
+happen *after* a stream has grown and then becomes a poor consumer, when the
+credit already advertised cannot be revoked. The baseline that carries the
+contribution is therefore `growth-only`, not a static window; see
+[docs/PROPOSAL.md](docs/PROPOSAL.md) §6.
 
 | document | contents |
 | --- | --- |
@@ -52,6 +55,7 @@ For each direction of a logical stream `i`:
 | `C_i` | bytes written to the local socket and released from the buffer |
 | `L_i` | absolute offset the receiver has authorised |
 | `B_i = R_i - C_i` | bytes queued in the receiving process |
+| `E_i = L_i - C_i` | authorised commitment against the budget: queued payload plus unused credit |
 | `W_i` | target window |
 | `M` | connection authorization budget: the receive credit outstanding across all streams |
 
@@ -203,12 +207,12 @@ Both endpoints accept the same parameter flags: `-budget`, `-min-window`,
 `-max-window`, `-frame`, `-growth-gate`, `-slow-delay`, `-slow-rtt-factor`,
 `-idle-timeout`. Sizes accept binary suffixes, for example `-budget 2MiB`.
 
-The pre-registered parameter set is `Q = 16 KiB`, `W_min = 4Q = 64 KiB`,
-pilot candidate `M = 2 MiB`, `W_max = 1 MiB`, update threshold `50%`, growth
-gate two epochs. Receive credit is replenished on the `Q` grid, so a grant
-cannot depend on how the local socket split a write. The pilot freezes `M`; a
-baseline must emit `CONNECTION_BLOCKED`, otherwise it did not exercise the
-shared budget.
+The frozen parameter set is `Q = 16 KiB`, `W_min = 4Q = 64 KiB`, `M = 2 MiB`,
+`W_max = 1 MiB`, update threshold `50%`, growth gate two epochs. Receive credit
+is replenished on the `Q` grid, so a grant cannot depend on how the local socket
+split a write. The pilot froze `M` at 2 MiB after `static-large` emitted
+`CONNECTION_BLOCKED`, which is what proves a parameter set exercises the shared
+budget.
 
 ## Measurement
 
@@ -230,10 +234,12 @@ sustained CPU pressure while preserving a JSON report with the reasons.
 immutable directories, and fingerprints every input so changed configurations
 cannot be resumed or compared accidentally.
 
-`analyze` reconstructs occupancy, queue-age, blocked-time, residual-credit,
-window-stability, goodput and control-overhead metrics. It writes aggregate
-JSON plus plot-ready task, stream and event-series CSV, and reports median,
-IQR, p95 and a paired bootstrap confidence interval for policy differences.
+`analyze` reconstructs authorisation commitment, occupancy, queue-age,
+blocked-time, residual-credit, window-stability, goodput and control-overhead
+metrics. It writes aggregate JSON plus plot-ready task, stream and event-series
+CSV, and reports median, IQR, p95 and a paired bootstrap confidence interval for
+policy differences. Commitment `E_i = L_i - C_i` is the primary resource metric;
+occupancy `B_i = R_i - C_i` is only the part of it that has already arrived.
 
 ## Security notes
 

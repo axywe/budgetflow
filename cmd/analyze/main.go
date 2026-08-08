@@ -349,15 +349,20 @@ func writeCSV(dir string, metrics analysis.RunMetrics) error {
 		return err
 	}
 	streams := csv.NewWriter(streamFile)
-	_ = streams.Write([]string{"role", "stream_id", "task", "target", "active_seconds", "bytes_received", "bytes_consumed", "peak_buffered", "mean_buffered", "p95_buffered", "buffer_byte_seconds", "max_budget_share", "p95_queue_age_us", "blocked_seconds", "blocked_ratio", "peak_window", "window_increases", "window_decreases", "direction_changes", "residual_authorization"})
+	_ = streams.Write([]string{"role", "stream_id", "task", "target", "active_seconds", "bytes_received", "bytes_consumed", "peak_buffered", "mean_buffered", "p95_buffered", "buffer_byte_seconds", "peak_commitment", "mean_commitment", "p95_commitment", "commitment_byte_seconds", "max_commitment_share", "max_budget_share", "p95_queue_age_us", "blocked_seconds", "blocked_ratio", "peak_window", "final_window", "window_increases", "window_decreases", "window_resets", "direction_changes", "residual_authorization"})
 	for _, stream := range metrics.Streams {
 		_ = streams.Write([]string{
 			stream.Role, strconv.FormatUint(uint64(stream.StreamID), 10), stream.Task, stream.Target,
 			formatFloat(stream.ActiveSeconds), strconv.FormatUint(stream.BytesReceived, 10), strconv.FormatUint(stream.BytesConsumed, 10),
 			strconv.FormatUint(stream.PeakBuffered, 10), formatFloat(stream.MeanBuffered), strconv.FormatUint(stream.P95Buffered, 10),
-			formatFloat(stream.BufferByteSeconds), formatFloat(stream.MaxBudgetShare), strconv.FormatInt(stream.P95QueueAgeUS, 10),
-			formatFloat(stream.BlockedSeconds), formatFloat(stream.BlockedRatio), strconv.FormatUint(stream.PeakWindow, 10),
-			strconv.Itoa(stream.WindowIncreases), strconv.Itoa(stream.WindowDecreases), strconv.Itoa(stream.DirectionChanges),
+			formatFloat(stream.BufferByteSeconds),
+			strconv.FormatUint(stream.PeakCommitment, 10), formatFloat(stream.MeanCommitment), strconv.FormatUint(stream.P95Commitment, 10),
+			formatFloat(stream.CommitmentByteSeconds), formatFloat(stream.MaxCommitmentShare),
+			formatFloat(stream.MaxBudgetShare), strconv.FormatInt(stream.P95QueueAgeUS, 10),
+			formatFloat(stream.BlockedSeconds), formatFloat(stream.BlockedRatio),
+			strconv.FormatUint(stream.PeakWindow, 10), strconv.FormatUint(stream.FinalWindow, 10),
+			strconv.Itoa(stream.WindowIncreases), strconv.Itoa(stream.WindowDecreases),
+			strconv.Itoa(stream.WindowResets), strconv.Itoa(stream.DirectionChanges),
 			strconv.FormatUint(stream.ResidualAuthorization, 10),
 		})
 	}
