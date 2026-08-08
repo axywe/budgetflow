@@ -4,8 +4,8 @@
 Multiplexed TCP Tunnel**
 
 A multiplexed TCP tunnel in Go with two level receive flow control, a hard
-memory budget and four interchangeable window policies, built to answer one
-question experimentally:
+authorization budget over receive credit and four interchangeable window
+policies, built to answer one question experimentally:
 
 > To what extent can adapting the individual receive windows of logical streams
 > from the actual release of buffered data let a multiplexed TCP tunnel manage
@@ -20,7 +20,7 @@ accumulation, and a reproducible evaluation of when that helps.
 | --- | --- |
 | [docs/PROPOSAL.md](docs/PROPOSAL.md) | the full research plan: question, hypotheses, algorithm, metrics, methodology, schedule |
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | what is built, how it works and why it is built this way |
-| [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken so far, and what is still unmeasured |
+| [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken, and the boundary of what the evidence covers |
 | [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
@@ -31,7 +31,9 @@ accumulation, and a reproducible evaluation of when that helps.
 Many logical streams share one TLS/TCP connection. TCP sees a single byte
 stream and cannot tell which bytes belong to which stream, which local receiver
 reads quickly, or which stream may be paused. The tunnel therefore needs its
-own flow control, and the receiver has a fixed memory budget:
+own flow control, and the receiver has a fixed budget of receive credit to
+hand out — `M` bounds the outstanding authorization, which is what the tunnel
+can be held responsible for, not the resident size of the process:
 
 - large fixed windows let one slowly consumed stream occupy the buffer and
   starve the others,
@@ -51,7 +53,7 @@ For each direction of a logical stream `i`:
 | `L_i` | absolute offset the receiver has authorised |
 | `B_i = R_i - C_i` | bytes queued in the receiving process |
 | `W_i` | target window |
-| `M` | connection memory budget |
+| `M` | connection authorization budget: the receive credit outstanding across all streams |
 
 Invariants, checked by `Conn.CheckInvariants` and by the tests:
 
