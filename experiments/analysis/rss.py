@@ -43,7 +43,7 @@ def load_run(run_dir):
 
 def summarise(baseline, samples, process):
     """Peak, mean and baseline-adjusted integral for one process."""
-    base = baseline.get(process, 0)
+    base = baseline.get("bytes", {}).get(process, 0)
     points = [(s["time_ns"], s["bytes"].get(process, 0)) for s in samples]
     points = [(t, v) for t, v in points if v > 0]
     if not points:
@@ -76,6 +76,9 @@ def main():
                         help="one or more <inputs-sha>/<policy> directories")
     parser.add_argument("--process", default="agent",
                         help="process label to report (default: agent)")
+    parser.add_argument("--paired", metavar="POLICY",
+                        help="also print peak-above-baseline differences against "
+                             "this policy, paired by repetition")
     args = parser.parse_args()
 
     print(f"process: {args.process}    RSS is a supporting system metric only\n")
@@ -85,6 +88,7 @@ def main():
     print(f"{'':14} {'':3} {'MiB':>8} {'MiB':>8} {'MiB':>8} {'MiB':>10} {'MiB':>10} {'MiB*s':>12}")
     print("-" * len(header))
 
+    excess = {}
     for policy_dir in args.policy_dir:
         rows = []
         for run_dir in sorted(policy_dir.glob("rep-*/attempt-*")):
@@ -98,6 +102,7 @@ def main():
             print(f"{policy_dir.name:<14} {'—':>3}  no RSS samples "
                   f"(pre-instrumentation run tree?)", file=sys.stderr)
             continue
+        excess[policy_dir.name] = [r["peak_excess"] / MIB for r in rows]
 
         def med(key):
             return statistics.median(r[key] for r in rows)
@@ -109,6 +114,20 @@ def main():
 
     print("\nEach cell is the median across repetitions. 'base' is a single "
           "sample taken\nafter the tunnel started and before the workload began.")
+
+    if args.paired:
+        ref = excess.get(args.paired)
+        if not ref:
+            sys.exit(f"rss.py: no data for reference policy {args.paired!r}")
+        print(f"\npeak above baseline, paired by repetition, minus {args.paired} (MiB)")
+        for name, values in excess.items():
+            if name == args.paired:
+                continue
+            diff = [a - b for a, b in zip(values, ref)]
+            print(f"  {name:<14} median {statistics.median(diff):+6.2f}   "
+                  f"range {min(diff):+.2f} to {max(diff):+.2f}")
+        print("A median far inside the range is run-to-run variation, not a "
+              "policy effect.")
 
 
 if __name__ == "__main__":
