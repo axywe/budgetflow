@@ -254,15 +254,26 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 		return analysis.Report{}, err
 	}
 
-	cpuCtx, cancelCPU := context.WithCancel(ctx)
+	// Read from outside the measured processes, so their binaries stay identical.
+	rssNames := rssTargets(cfg.BinDir)
+	if err := WriteRSSBaseline(filepath.Join(run.Dir, "rss-baseline.json"), rssNames); err != nil {
+		return analysis.Report{}, err
+	}
+
+	sampleCtx, cancelSamplers := context.WithCancel(ctx)
 	cpuDone := make(chan error, 1)
+	rssDone := make(chan error, 1)
 	go func() {
-		cpuDone <- SampleCPU(cpuCtx, filepath.Join(run.Dir, "cpu.jsonl"), cfg.CPUInterval)
+		cpuDone <- SampleCPU(sampleCtx, filepath.Join(run.Dir, "cpu.jsonl"), cfg.CPUInterval)
+	}()
+	go func() {
+		rssDone <- SampleRSS(sampleCtx, filepath.Join(run.Dir, "rss.jsonl"), cfg.CPUInterval, rssNames)
 	}()
 	workloadErr := l.runWorkload(ctx, executor, run, assets, cfg.ScenarioPath,
 		filepath.Join(run.Dir, "records.jsonl"), "workload")
-	cancelCPU()
+	cancelSamplers()
 	cpuErr := <-cpuDone
+	rssErr := <-rssDone
 	if err := waitContext(ctx, cfg.SettleDuration); err != nil {
 		return analysis.Report{}, err
 	}
@@ -279,6 +290,9 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 	namespacesUp = false
 	if cpuErr != nil {
 		return analysis.Report{}, fmt.Errorf("experiment: CPU sampling: %w", cpuErr)
+	}
+	if rssErr != nil {
+		return analysis.Report{}, fmt.Errorf("experiment: RSS sampling: %w", rssErr)
 	}
 	if stopErr != nil {
 		return analysis.Report{}, fmt.Errorf("experiment: stop processes: %w", stopErr)

@@ -21,20 +21,11 @@ run() {
 echo "=== $(date -Is)  QUEUE START"
 echo
 
-# Priority 3 of proposal §21.1, run first because it answers an open question:
-# with WAN RTT unchanged, what survives when the shared budget stops binding?
-run -repetitions 20 -budget 4MiB
-
-# Priority 2, §12.1 local sensitivity, one factor at a time. Never a Cartesian
-# sweep, and never retuned to make a configuration look favourable.
-run -repetitions 5 -min-window 32KiB
-run -repetitions 5 -min-window 128KiB
-
-# T_slow and the growth gate only change the adaptive policy, so the static
-# baselines are omitted; growth-only stays as the paired comparison.
-run -repetitions 5 -policies growth-only,adaptive -slow-rtt-factor 1
-run -repetitions 5 -policies growth-only,adaptive -slow-rtt-factor 4
-run -repetitions 5 -policies growth-only,adaptive -growth-gate 1
-run -repetitions 5 -policies growth-only,adaptive -growth-gate 3
+# RSS is external harness instrumentation only: the measured binaries are
+# unchanged, so the input fingerprint is unchanged and these runs would resume
+# the existing tree. A separate output root forces fresh collection and leaves
+# the reported dataset untouched.
+run -repetitions 20 -out experiments/out/rss
+run -repetitions 20 -out experiments/out/rss -scenario experiments/scenarios/02-fast-slow.json
 
 echo "=== $(date -Is)  QUEUE COMPLETE"
