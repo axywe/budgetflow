@@ -25,6 +25,7 @@ contribution is therefore `growth-only`, not a static window; see
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | what is built, how it works and why it is built this way |
 | [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken, and the boundary of what the evidence covers |
 | [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
+| [docs/BIBLIOGRAPHY.md](docs/BIBLIOGRAPHY.md) | the sources behind every literature claim, and how far each is verified |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
 | [experiments/analysis/README.md](experiments/analysis/README.md) | event log schema and the metrics derived from it |
