@@ -179,8 +179,8 @@ func TestCommittedScenariosAreValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("glob: %v", err)
 	}
-	if len(paths) != 7 {
-		t.Fatalf("scenario files = %d, want six thesis scenarios and one validation scenario", len(paths))
+	if len(paths) != 8 {
+		t.Fatalf("scenario files = %d, want six thesis scenarios and two validation scenarios", len(paths))
 	}
 	for _, path := range paths {
 		s, err := workload.LoadScenario(path)
@@ -221,6 +221,7 @@ func TestContentionScenariosShareAReceiveDirection(t *testing.T) {
 		{file: "03-main.json", tasks: []string{"bulk", "slow-download", "ssh"}},
 		{file: "04-short-http.json", tasks: []string{"bulk", "slow-download", "small-4k", "small-32k"}},
 		{file: "05-sudden-stop.json", tasks: []string{"stopper", "competitor"}},
+		{file: "08-stalled-receiver.json", tasks: []string{"stalled", "fast"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.file, func(t *testing.T) {

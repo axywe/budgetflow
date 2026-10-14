@@ -27,6 +27,7 @@ type options struct {
 	events        []string
 	agentStatus   string
 	gatewayStatus string
+	taskStreams   string
 	budget        string
 	output        string
 	csvDir        string
@@ -76,6 +77,7 @@ func main() {
 	flag.Var(&eventPaths, "events", "tunnel event JSONL; repeat for agent and gateway")
 	flag.StringVar(&opts.agentStatus, "agent-status", "", "agent status JSONL")
 	flag.StringVar(&opts.gatewayStatus, "gateway-status", "", "gateway status JSONL")
+	flag.StringVar(&opts.taskStreams, "task-streams", "", "optional verified task-stream mapping JSON array")
 	flag.StringVar(&opts.budget, "budget", "2MiB", "connection budget used by the run")
 	flag.StringVar(&opts.output, "output", "", "write JSON metrics to this file")
 	flag.StringVar(&opts.csvDir, "csv-dir", "", "write plot-ready tasks.csv and streams.csv")
@@ -154,9 +156,22 @@ func runOne(out io.Writer, opts options) error {
 	if err != nil {
 		return err
 	}
+	var taskStreams []analysis.TaskStreamMapping
+	if opts.taskStreams != "" {
+		file, err := os.Open(opts.taskStreams)
+		if err != nil {
+			return err
+		}
+		taskStreams, err = analysis.LoadTaskStreams(file)
+		_ = file.Close()
+		if err != nil {
+			return err
+		}
+	}
 	metrics, err := analysis.AnalyzeRun(analysis.MetricInput{
 		Scenario: scenario, Records: records, Events: events, MemoryBudget: budget,
 		AgentStatus: &agentStatus, GatewayStatus: &gatewayStatus,
+		TaskStreams: taskStreams,
 	})
 	if err != nil {
 		return err

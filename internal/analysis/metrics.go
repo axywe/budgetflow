@@ -28,16 +28,19 @@ type MetricInput struct {
 	MemoryBudget  uint64
 	AgentStatus   *StatusSnapshot
 	GatewayStatus *StatusSnapshot
+	TaskStreams   []TaskStreamMapping
 }
 
 // RunMetrics is the offline measurement of one run.
 type RunMetrics struct {
-	Scenario   string            `json:"scenario"`
-	Tasks      []TaskMetrics     `json:"tasks"`
-	Streams    []StreamMetrics   `json:"streams"`
-	Series     []SeriesPoint     `json:"series,omitempty"`
-	Connection ConnectionMetrics `json:"connection"`
-	Control    ControlMetrics    `json:"control"`
+	Scenario               string              `json:"scenario"`
+	Tasks                  []TaskMetrics       `json:"tasks"`
+	Streams                []StreamMetrics     `json:"streams"`
+	Series                 []SeriesPoint       `json:"series,omitempty"`
+	Connection             ConnectionMetrics   `json:"connection"`
+	Control                ControlMetrics      `json:"control"`
+	TaskStreams            []TaskStreamMapping `json:"task_streams,omitempty"`
+	TaskAssignmentWarnings []string            `json:"task_assignment_warnings,omitempty"`
 }
 
 // SeriesPoint is one plot-ready state change aligned to the workload start.
@@ -198,7 +201,12 @@ func AnalyzeRun(input MetricInput) (RunMetrics, error) {
 	result := RunMetrics{Scenario: input.Scenario.Name}
 	result.Tasks = taskMetrics(input.Records)
 	origin := inferRunStart(input.Records)
-	taskByStream := assignTasks(input.Scenario, input.Records, input.Events, origin)
+	taskByStream, warnings, err := assignTasks(input.Scenario, input.Records, input.Events, origin, input.TaskStreams)
+	if err != nil {
+		return RunMetrics{}, err
+	}
+	result.TaskStreams = slices.Clone(input.TaskStreams)
+	result.TaskAssignmentWarnings = warnings
 	streams := make(map[streamKey]*streamAccumulator)
 	state := func(event telemetry.Event) *streamAccumulator {
 		key := streamKey{role: event.Role, id: event.StreamID}
@@ -512,7 +520,7 @@ func inferRunStart(records []workload.Record) int64 {
 	return starts[len(starts)/2]
 }
 
-func assignTasks(scenario *workload.Scenario, records []workload.Record, events []telemetry.Event,
+func assignTasksBySchedule(scenario *workload.Scenario, records []workload.Record, events []telemetry.Event,
 	runStart int64) map[streamKey]string {
 	if runStart == 0 {
 		return nil

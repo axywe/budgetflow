@@ -116,6 +116,54 @@ func TestRunPairedWritesBootstrapReport(t *testing.T) {
 	}
 }
 
+func TestRunOneUsesVerifiedTaskStreamMapping(t *testing.T) {
+	dir := t.TempDir()
+	contents := map[string]string{
+		"scenario.json": `{"name":"simultaneous","duration":"10s","tasks":[
+			{"name":"fast","kind":"bulk","start":"0s","target":"h:1","bytes":1000},
+			{"name":"slow","kind":"bulk","start":"0s","target":"h:1","bytes":2000}]}`,
+		"records.jsonl": `{"time_ns":1000000000,"task":"fast","kind":"bulk","bytes":900,"duration_us":10000000}
+{"time_ns":1000000000,"task":"slow","kind":"bulk","bytes":100,"duration_us":10000000}
+`,
+		"events.jsonl": `{"time_ns":1000000010,"event":"stream_open","role":"agent","stream_id":1}
+{"time_ns":1000000020,"event":"stream_open","role":"agent","stream_id":3}
+{"time_ns":2000000000,"event":"data_consumed","role":"agent","stream_id":1,"bytes":100,"consumed":100}
+{"time_ns":3000000000,"event":"data_consumed","role":"agent","stream_id":3,"bytes":900,"consumed":900}
+`,
+		"status.jsonl": "{\"counters\":{}}\n",
+		"mapping.json": `[{"role":"agent","stream_id":1,"task":"slow"},{"role":"agent","stream_id":3,"task":"fast"}]`,
+	}
+	for name, content := range contents {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	opts := options{
+		scenario: filepath.Join(dir, "scenario.json"), records: filepath.Join(dir, "records.jsonl"),
+		events: []string{filepath.Join(dir, "events.jsonl")}, budget: "128",
+		agentStatus: filepath.Join(dir, "status.jsonl"), gatewayStatus: filepath.Join(dir, "status.jsonl"),
+		taskStreams: filepath.Join(dir, "mapping.json"),
+	}
+	var out bytes.Buffer
+	if err := runOne(&out, opts); err != nil {
+		t.Fatal(err)
+	}
+	var got analysis.RunMetrics
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.TaskStreams) != 2 || len(got.TaskAssignmentWarnings) != 0 ||
+		got.Streams[0].Task != "slow" || got.Streams[1].Task != "fast" {
+		t.Fatalf("run mapping = %+v", got)
+	}
+	if err := os.WriteFile(opts.taskStreams, []byte(`[{"role":"agent","stream_id":1,"task":"slow","typo":1}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runOne(&out, opts); err == nil {
+		t.Fatal("invalid mapping file was accepted by analyzer command")
+	}
+}
+
 func writeAttempt(t *testing.T, root, policy string, repetition int, status string, metrics analysis.RunMetrics) {
 	t.Helper()
 	attempt := 1

@@ -1,0 +1,15 @@
+{
+  "name": "stalled-receiver",
+  "purpose": "credit-reclamation boundary: a pre-grown receiver stops reading while its source and a fast competitor remain active",
+  "seed": 8,
+  "duration": "60s",
+  "tasks": [
+    {"name": "stalled", "kind": "slow-download", "start": "0s", "target": "127.0.0.1:9080",
+     "bytes": "512MiB", "read_chunk": "16KiB",
+     "read_phases": [
+       {"after": "0s", "delay": "0s"},
+       {"after": "10s", "delay": "1000s"}
+     ]},
+    {"name": "fast", "kind": "bulk", "start": "1s", "target": "127.0.0.1:9080", "bytes": "512MiB"}
+  ]
+}
