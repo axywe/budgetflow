@@ -12,11 +12,10 @@ policies, built to answer one question experimentally:
 > streams share a hard aggregate authorization budget under monotone,
 > non-revocable absolute credit limits?
 
-Neither adaptive credit allocation nor receive-window autotuning is claimed as
-novel; both are established prior art. What is studied here is what should
-happen *after* a stream has grown and then becomes a poor consumer, when the
-credit already advertised cannot be revoked. The baseline that carries the
-contribution is therefore `growth-only`, not a static window; see
+Adaptive credit allocation and receive-window autotuning are established prior
+art. This study concerns backoff after a stream has grown and then becomes a
+poor consumer, while advertised credit cannot be revoked. Its primary baseline
+is `growth-only`; see
 [docs/PROPOSAL.md](docs/PROPOSAL.md) §6.
 
 | document | contents |

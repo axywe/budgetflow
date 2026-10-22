@@ -1,6 +1,7 @@
 # Build artifacts
 /bin/
 /dist/
+/docs/tex/build/
 
 # Testbed access configuration and credentials. Never commit these.
 /deploy/*.env

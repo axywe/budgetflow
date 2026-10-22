@@ -1,8 +1,9 @@
 GO ?= go
+TECTONIC ?= $(or $(shell command -v tectonic 2>/dev/null),/Applications/ChatGPT.app/Contents/Resources/tectonic/tectonic)
 BIN := bin
 CMDS := agent analyze demo-server gateway labrun runcheck slow-sink socks5-connect tcpcheck workload
 
-.PHONY: all build lab-build test race vet fmt check clean demo tidy cover
+.PHONY: all build lab-build latex test race vet fmt check clean demo tidy cover
 
 all: check build
 
@@ -11,6 +12,10 @@ build:
 
 lab-build:
 	deploy/lab.sh build
+
+latex:
+	mkdir -p docs/tex/build
+	"$(TECTONIC)" --untrusted --keep-logs --outdir docs/tex/build docs/tex/main.tex
 
 test:
 	$(GO) test ./...
@@ -38,4 +43,4 @@ demo: build
 	experiments/scripts/run-local-demo.sh adaptive
 
 clean:
-	rm -rf $(BIN) experiments/out .tls
+	rm -rf $(BIN) experiments/out .tls docs/tex/build

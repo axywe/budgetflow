@@ -1,0 +1,147 @@
+@inproceedings{kung1994credit,
+  author    = {H. T. Kung and Trevor Blackwell and Alan Chapman},
+  title     = {Credit-Based Flow Control for {ATM} Networks: Credit Update Protocol, Adaptive Credit Allocation and Statistical Multiplexing},
+  booktitle = {Proceedings of ACM SIGCOMM '94},
+  pages     = {101--114},
+  year      = {1994},
+  url       = {https://www.eecs.harvard.edu/~htk/publication/1994-sigcomm-kung-blackwell-chapman.pdf}
+}
+
+@inproceedings{kung1995receiver,
+  author    = {H. T. Kung and Koling Chang},
+  title     = {Receiver-Oriented Adaptive Buffer Allocation in Credit-Based Flow Control for {ATM} Networks},
+  booktitle = {Proceedings of IEEE INFOCOM '95},
+  pages     = {239--252},
+  year      = {1995},
+  url       = {https://www.eecs.harvard.edu/~htk/publication/1995-infocom-kung-chang.pdf}
+}
+
+@inproceedings{semke1998automatic,
+  author    = {Jeffrey Semke and Jamshid Mahdavi and Matthew Mathis},
+  title     = {Automatic {TCP} Buffer Tuning},
+  booktitle = {Proceedings of ACM SIGCOMM '98},
+  pages     = {315--323},
+  year      = {1998},
+  doi       = {10.1145/285243.285292},
+  url       = {https://conferences.sigcomm.org/sigcomm/1998/tp/paper26.pdf}
+}
+
+@techreport{rfc9113,
+  author      = {Martin Thomson and Cory Benfield},
+  title       = {{HTTP/2}},
+  institution = {RFC Editor},
+  type        = {RFC},
+  number      = {9113},
+  year        = {2022},
+  month       = jun,
+  doi         = {10.17487/RFC9113},
+  url         = {https://www.rfc-editor.org/rfc/rfc9113.html}
+}
+
+@techreport{rfc9000,
+  author      = {Jana Iyengar and Martin Thomson},
+  title       = {{QUIC}: A {UDP}-Based Multiplexed and Secure Transport},
+  institution = {RFC Editor},
+  type        = {RFC},
+  number      = {9000},
+  year        = {2021},
+  month       = may,
+  doi         = {10.17487/RFC9000},
+  url         = {https://www.rfc-editor.org/rfc/rfc9000.html}
+}
+
+@techreport{rfc4254,
+  author      = {Tatu Ylonen and Chris Lonvick},
+  title       = {The Secure Shell ({SSH}) Connection Protocol},
+  institution = {RFC Editor},
+  type        = {RFC},
+  number      = {4254},
+  year        = {2006},
+  month       = jan,
+  doi         = {10.17487/RFC4254},
+  url         = {https://www.rfc-editor.org/rfc/rfc4254.html}
+}
+
+@misc{gquic-flowcontrol,
+  author = {Robbie Shade},
+  title  = {Flow Control in {QUIC}},
+  year   = {2016},
+  month  = may,
+  url    = {https://docs.google.com/document/d/1F2YfdDXKpy20WVKJueEf4abn_LVZHhMUMS5gX6Pgjl4/edit},
+  howpublished = {\url{https://docs.google.com/document/d/1F2YfdDXKpy20WVKJueEf4abn_LVZHhMUMS5gX6Pgjl4/edit}},
+  note   = {Google QUIC design document. Accessed 21 October 2026}
+}
+
+@misc{quicgo-flowcontrol,
+  author = {{quic-go contributors}},
+  title  = {Receive Flow-Control Implementation},
+  year   = {2025},
+  url    = {https://github.com/quic-go/quic-go/tree/c2e784aaf21fe66f55b166249d8c9dc9b0aa0fc7/internal/flowcontrol},
+  howpublished = {\url{https://github.com/quic-go/quic-go/tree/c2e784aaf21fe66f55b166249d8c9dc9b0aa0fc7/internal/flowcontrol}},
+  note   = {Version 0.54.0. Accessed 21 October 2026}
+}
+
+@misc{yamux-src,
+  author = {{rust-yamux contributors}},
+  title  = {Stream Receive Flow Controller},
+  year   = {2026},
+  url    = {https://github.com/libp2p/rust-yamux/blob/6610cff7b3fe81aeb4fda9fa96d7ac4b3b2dbaf8/yamux/src/connection/stream/flow_control.rs},
+  howpublished = {\url{https://github.com/libp2p/rust-yamux/blob/6610cff7b3fe81aeb4fda9fa96d7ac4b3b2dbaf8/yamux/src/connection/stream/flow_control.rs}},
+  note   = {Source snapshot of 21 September 2026. Accessed 21 October 2026}
+}
+
+@misc{grpc-core-flowcontrol,
+  author = {{gRPC authors}},
+  title  = {{C-core HTTP/2} Flow Control},
+  year   = {2025},
+  url    = {https://github.com/grpc/grpc/blob/6eae42baf0dc7950a8c25d227575a0d24c9aa286/src/core/ext/transport/chttp2/transport/flow_control.cc},
+  howpublished = {\url{https://github.com/grpc/grpc/blob/6eae42baf0dc7950a8c25d227575a0d24c9aa286/src/core/ext/transport/chttp2/transport/flow_control.cc}},
+  note   = {Version 1.73.1. Accessed 21 October 2026}
+}
+
+@misc{linux-tcp-autotuning,
+  author = {{Linux kernel developers}},
+  title  = {{IP Sysctl}: {TCP} Receive-Buffer and Memory Controls},
+  year   = {2025},
+  url    = {https://docs.kernel.org/6.17/networking/ip-sysctl.html},
+  howpublished = {\url{https://docs.kernel.org/6.17/networking/ip-sysctl.html}},
+  note   = {Linux 6.17 documentation: tcp\_moderate\_rcvbuf, tcp\_rmem,
+            tcp\_mem. Accessed 21 October 2026}
+}
+
+@article{lee2022enhanced,
+  author  = {Sunwoo Lee and Donghyeok An},
+  title   = {Enhanced Flow Control for Low Latency in {QUIC}},
+  journal = {Energies},
+  volume  = {15},
+  number  = {12},
+  pages   = {4241},
+  year    = {2022},
+  doi     = {10.3390/en15124241},
+  url     = {https://www.mdpi.com/1996-1073/15/12/4241}
+}
+
+@article{amponis2024channel,
+  author  = {George Amponis and Thomas Lagkas and Vasileios Argyriou and Panagiotis I. Radoglou-Grammatikis and Konstantinos Kyranou and Ioannis Makris and Panagiotis G. Sarigiannidis},
+  title   = {Channel-Aware {QUIC} Control for Enhanced {CAM} Communications in {C-V2X} Deployments Over Aerial Base Stations},
+  journal = {IEEE Transactions on Vehicular Technology},
+  volume  = {73},
+  number  = {7},
+  pages   = {9320--9333},
+  year    = {2024},
+  doi     = {10.1109/TVT.2024.3393614},
+  url     = {https://pradoglougrammatikis.com/wp-content/uploads/2024/04/Channel-aware_QUIC_control_for_enhanced_CAM_communications_in_C-V2X_deployments_over_aerial_base_stations.pdf}
+}
+
+@inproceedings{marx2020diversity,
+  author    = {Robin Marx and Joris Herbots and Wim Lamotte and Peter Quax},
+  title     = {Same Standards, Different Decisions:
+               A Study of {QUIC} and {HTTP/3} Implementation Diversity},
+  booktitle = {Proceedings of the Workshop on the Evolution,
+               Performance, and Interoperability of QUIC},
+  pages     = {14--20},
+  year      = {2020},
+  publisher = {Association for Computing Machinery},
+  doi       = {10.1145/3405796.3405828},
+  url       = {https://jherbots.info/public_media/research/epiq2020_same-standards-different-decisions.pdf}
+}
