@@ -222,6 +222,22 @@ class CreditStallTests(unittest.TestCase):
                    {"time_ns": ORIGIN + 1_001_000, "offset_us": 1001}]
         self.assertEqual(probe.run_origin(records), ORIGIN + 499)
 
+    def test_origin_allows_bounded_wall_and_monotonic_sampling_skew(self):
+        for residuals, expected in (([-40, 999], 479),
+                                    ([-23_000, 0, 100, 200, 999], 100),
+                                    ([0, 1_000_000], 500_000)):
+            with self.subTest(residuals=residuals):
+                records = [{"time_ns": ORIGIN + i*probe.SECOND + residual,
+                            "offset_us": i*1_000_000}
+                           for i, residual in enumerate(residuals, 1)]
+                self.assertEqual(probe.run_origin(records), ORIGIN + expected)
+
+    def test_origin_rejects_timing_inconsistency_above_quality_bound(self):
+        records = [{"time_ns": ORIGIN, "offset_us": 0},
+                   {"time_ns": ORIGIN + probe.SECOND + 1_000_001, "offset_us": 1_000_000}]
+        with self.assertRaisesRegex(probe.InvalidEvidence, "run origin"):
+            probe.run_origin(records)
+
     def test_rejects_changed_frozen_network_or_controller_inputs(self):
         for filename, key, value in (("input-config.json", "SocketBuffer", 131072),
                                      ("input-profile.json", "rtt_ms", 40)):

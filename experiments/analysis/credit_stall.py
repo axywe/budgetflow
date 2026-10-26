@@ -25,6 +25,7 @@ MAX_LINE = 1 << 20
 MAX_JSON = 128 << 20
 MAX_EXAMPLES = 64
 MAX_ATTEMPTS = 128
+MAX_ORIGIN_SPREAD_NS = 1_000_000
 TARGET_EVENTS = {"window_increase", "window_decrease", "window_reset"}
 
 
@@ -87,7 +88,9 @@ def run_origin(records):
     origins = sorted(record["time_ns"] - record["offset_us"] * 1000 for record in records)
     middle = len(origins) // 2
     origin = origins[middle] if len(origins) % 2 else (origins[middle - 1] + origins[middle]) // 2
-    require(origins[-1] - origins[0] <= 1000, "workload records disagree on run origin")
+    # Wall and monotonic reads are not atomic; 1 ms is an analysis quality bound.
+    require(origins[-1] - origins[0] <= MAX_ORIGIN_SPREAD_NS,
+            "workload records disagree on run origin by more than 1 ms")
     return origin
 
 

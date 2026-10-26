@@ -199,7 +199,7 @@ func (r *Runner) runSlowDownload(ctx context.Context, state *runState, task *Tas
 			return 0, fmt.Errorf("workload: slow download answered %s", resp.Status)
 		}
 
-		started := time.Now()
+		started := state.start.Add(time.Duration(task.Start))
 		buf := make([]byte, int(task.ReadChunk))
 		var received int64
 		for received < int64(task.Bytes) {

@@ -194,6 +194,39 @@ func TestRunnerSlowDownloadReadsTheWholeObjectOnOneConnection(t *testing.T) {
 	}
 }
 
+func TestRunnerSlowDownloadUsesScheduledTaskTimeForReadPhases(t *testing.T) {
+	srv := startTestServer(t)
+	for _, tc := range []struct {
+		name  string
+		start time.Duration
+		first time.Duration
+		last  time.Duration
+	}{
+		{name: "setup crossed phase boundary", start: 30 * time.Minute, first: time.Hour},
+		{name: "task offset retained", start: time.Hour, last: time.Hour},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			r := &Runner{Dialer: &Dialer{}, Logger: slog.New(slog.DiscardHandler)}
+			state := &runState{start: time.Now().Add(-time.Hour)}
+			task := &Task{
+				Name: "slow", Kind: KindSlowDownload, Target: srv.address,
+				Start: Duration(tc.start), Bytes: 2, ReadChunk: 1,
+				ReadPhases: []ReadPhase{
+					{Delay: Duration(tc.first)},
+					{After: Duration(time.Minute), Delay: Duration(tc.last)},
+				},
+			}
+			r.runSlowDownload(ctx, state, task)
+			if len(state.records) != 1 || state.records[0].Error != "" ||
+				state.records[0].Censored || state.records[0].Bytes != 2 {
+				t.Fatalf("records = %+v, want a complete download in the scheduled phase", state.records)
+			}
+		})
+	}
+}
+
 func TestRunnerMarksSlowDownloadCutOffByTheScenarioAsCensored(t *testing.T) {
 	srv := startTestServer(t)
 	records := runScenario(t, &Scenario{
