@@ -106,6 +106,34 @@ func TestRunRequiresTheInputFiles(t *testing.T) {
 	}
 }
 
+func TestRunRejectsRuntimeInvariantFailureBeforeHealthySnapshot(t *testing.T) {
+	opts := validOptions(t)
+	opts.agentStatus = writeFile(t, "agent-status.jsonl",
+		`{"invariant_violation":"receiver accounting"}`+"\n"+`{"counters":{}}`+"\n")
+	opts.gatewayStatus = writeFile(t, "gateway-status.jsonl", `{"counters":{}}`+"\n")
+	var out bytes.Buffer
+	if err := run(&out, opts); !errors.Is(err, errInvalidRun) {
+		t.Fatalf("run = %v, want errInvalidRun", err)
+	}
+	var report analysis.Report
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Valid || !report.RuntimeStatusChecked || len(report.Issues) != 1 ||
+		report.Issues[0].Code != "runtime_invariant_violation" {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestRunRequiresPairedRuntimeStatusPaths(t *testing.T) {
+	opts := validOptions(t)
+	opts.agentStatus = "agent-status.jsonl"
+	var out bytes.Buffer
+	if err := run(&out, opts); err == nil {
+		t.Fatal("accepted one runtime status path without the other endpoint")
+	}
+}
+
 func TestRunSupportsCalibration(t *testing.T) {
 	opts := validOptions(t)
 	opts.minGoodputMbps = 0

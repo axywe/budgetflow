@@ -86,17 +86,28 @@ func (l *Lab) Run(ctx context.Context, run Run) (Result, error) {
 	}
 	report, err := l.runAttempt(ctx, run)
 	manifest.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	var gateError string
+	if len(report.Issues) > 0 {
+		codes := make([]string, 0, len(report.Issues))
+		for _, issue := range report.Issues {
+			codes = append(codes, issue.Code)
+		}
+		gateError = fmt.Sprintf("%d validity gates failed: %s", len(codes), strings.Join(codes, ", "))
+	}
 	if err != nil {
 		manifest.Status = StatusError
 		manifest.Error = err.Error()
+		if gateError != "" {
+			manifest.Error += "; " + gateError
+		}
 		_ = WriteManifest(run.Dir, manifest)
-		return Result{Status: StatusError, Error: err.Error()}, err
+		return Result{Status: StatusError, Error: manifest.Error}, err
 	}
 	if report.Valid {
 		manifest.Status = StatusValid
 	} else {
 		manifest.Status = StatusInvalid
-		manifest.Error = fmt.Sprintf("%d validity gates failed", len(report.Issues))
+		manifest.Error = gateError
 	}
 	if err := WriteManifest(run.Dir, manifest); err != nil {
 		return Result{}, err
@@ -294,15 +305,16 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 	if rssErr != nil {
 		return analysis.Report{}, fmt.Errorf("experiment: RSS sampling: %w", rssErr)
 	}
-	if stopErr != nil {
-		return analysis.Report{}, fmt.Errorf("experiment: stop processes: %w", stopErr)
-	}
 	if workloadErr != nil {
 		if _, err := os.Stat(filepath.Join(run.Dir, "records.jsonl")); err != nil {
 			return analysis.Report{}, fmt.Errorf("experiment: workload: %w", workloadErr)
 		}
 	}
-	return l.checkRun(run)
+	report, checkErr := l.checkRun(run)
+	if stopErr != nil {
+		return report, errors.Join(fmt.Errorf("experiment: stop processes: %w", stopErr), checkErr)
+	}
+	return report, checkErr
 }
 
 func (l *Lab) startTunnel(ctx context.Context, executor Executor, run Run, files tunnelFileSet,
@@ -467,6 +479,7 @@ func (l *Lab) checkRun(run Run) (analysis.Report, error) {
 	}
 	report := analysis.CheckPilot(analysis.Input{
 		Scenario: scenario, Records: records, Events: events, CPU: cpu,
+		AgentStatus: &agentStatus, GatewayStatus: &gatewayStatus,
 	}, analysis.Criteria{
 		RequireConnectionContention:  l.Config.RequireContention[run.Policy],
 		MinOperationSuccessRatio:     1,
@@ -479,7 +492,7 @@ func (l *Lab) checkRun(run Run) (analysis.Report, error) {
 		MaxHighCPUFraction:           maxHighCPU,
 	})
 	if err := writeJSON(filepath.Join(run.Dir, "runcheck.json"), report); err != nil {
-		return analysis.Report{}, err
+		return report, err
 	}
 	metrics, err := analysis.AnalyzeRun(analysis.MetricInput{
 		Scenario: scenario, Records: records, Events: events,
@@ -487,10 +500,10 @@ func (l *Lab) checkRun(run Run) (analysis.Report, error) {
 		AgentStatus:  &agentStatus, GatewayStatus: &gatewayStatus,
 	})
 	if err != nil {
-		return analysis.Report{}, err
+		return report, err
 	}
 	if err := writeJSON(filepath.Join(run.Dir, "analysis.json"), metrics); err != nil {
-		return analysis.Report{}, err
+		return report, err
 	}
 	return report, nil
 }

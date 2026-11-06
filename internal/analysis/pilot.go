@@ -18,10 +18,12 @@ type CPUSample struct {
 
 // Input is the evidence collected for one run.
 type Input struct {
-	Scenario *workload.Scenario
-	Records  []workload.Record
-	Events   []telemetry.Event
-	CPU      []CPUSample
+	Scenario      *workload.Scenario
+	Records       []workload.Record
+	Events        []telemetry.Event
+	CPU           []CPUSample
+	AgentStatus   *StatusSnapshot
+	GatewayStatus *StatusSnapshot
 }
 
 // Criteria are the pre-registered validity gates for a pilot run.
@@ -63,6 +65,7 @@ type Report struct {
 
 	ConnectionBlocked     uint64 `json:"connection_blocked"`
 	FlowControlViolations uint64 `json:"flow_control_violations"`
+	RuntimeStatusChecked  bool   `json:"runtime_status_checked"`
 
 	GoodputTask          string  `json:"goodput_task,omitempty"`
 	GoodputBitsPerSecond float64 `json:"goodput_bits_per_second,omitempty"`
@@ -78,7 +81,10 @@ type Report struct {
 // CheckPilot applies the validity gates to one run. It does not silently
 // exclude the run: every failed gate is returned as a named issue.
 func CheckPilot(input Input, criteria Criteria) Report {
-	var report Report
+	report := Report{
+		Issues:               runtimeInvariantIssues(input.AgentStatus, input.GatewayStatus),
+		RuntimeStatusChecked: input.AgentStatus != nil && input.GatewayStatus != nil,
+	}
 	for _, event := range input.Events {
 		switch event.Event {
 		case telemetry.EventConnectionBlocked:
@@ -105,6 +111,22 @@ func CheckPilot(input Input, criteria Criteria) Report {
 	report.checkCPU(input.CPU, criteria)
 	report.Valid = len(report.Issues) == 0
 	return report
+}
+
+func runtimeInvariantIssues(agent, gateway *StatusSnapshot) []Issue {
+	var issues []Issue
+	for _, endpoint := range []struct {
+		name   string
+		status *StatusSnapshot
+	}{{"agent", agent}, {"gateway", gateway}} {
+		if endpoint.status != nil && endpoint.status.InvariantViolation != "" {
+			issues = append(issues, Issue{
+				Code:    "runtime_invariant_violation",
+				Message: fmt.Sprintf("%s: %s", endpoint.name, endpoint.status.InvariantViolation),
+			})
+		}
+	}
+	return issues
 }
 
 func (r *Report) checkTasks(scenario *workload.Scenario, records []workload.Record, minSuccess float64) {

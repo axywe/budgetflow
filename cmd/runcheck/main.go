@@ -18,10 +18,12 @@ import (
 var errInvalidRun = errors.New("runcheck: experiment run is invalid")
 
 type options struct {
-	scenario string
-	records  string
-	events   []string
-	cpu      string
+	scenario      string
+	records       string
+	events        []string
+	cpu           string
+	agentStatus   string
+	gatewayStatus string
 
 	requireContention bool
 	minSuccessRatio   float64
@@ -54,6 +56,8 @@ func main() {
 	flag.StringVar(&opts.records, "records", "", "workload JSON Lines records")
 	flag.Var(&events, "events", "tunnel event log; repeat for agent and gateway")
 	flag.StringVar(&opts.cpu, "cpu", "", "whole-host CPU JSON Lines samples")
+	flag.StringVar(&opts.agentStatus, "agent-status", "", "agent status JSON Lines log")
+	flag.StringVar(&opts.gatewayStatus, "gateway-status", "", "gateway status JSON Lines log")
 	flag.BoolVar(&opts.requireContention, "require-contention", true,
 		"require at least one CONNECTION_BLOCKED event")
 	flag.Float64Var(&opts.minSuccessRatio, "min-success-ratio", 1,
@@ -87,6 +91,8 @@ func run(out io.Writer, opts options) error {
 		return errors.New("runcheck: -records is required")
 	case len(opts.events) == 0:
 		return errors.New("runcheck: at least one -events file is required")
+	case (opts.agentStatus == "") != (opts.gatewayStatus == ""):
+		return errors.New("runcheck: -agent-status and -gateway-status must be supplied together")
 	case opts.requireCPU && opts.cpu == "":
 		return errors.New("runcheck: -cpu is required while -require-cpu is set")
 	}
@@ -135,11 +141,28 @@ func run(out io.Writer, opts options) error {
 		}
 	}
 
+	var statuses [2]*analysis.StatusSnapshot
+	if opts.agentStatus != "" {
+		for i, path := range []string{opts.agentStatus, opts.gatewayStatus} {
+			file, err := os.Open(path)
+			if err != nil {
+				return fmt.Errorf("runcheck: open status %q: %w", path, err)
+			}
+			status, err := analysis.LoadStatus(file)
+			_ = file.Close()
+			if err != nil {
+				return fmt.Errorf("runcheck: load status %q: %w", path, err)
+			}
+			statuses[i] = &status
+		}
+	}
+
 	report := analysis.CheckPilot(analysis.Input{
-		Scenario: scenario,
-		Records:  records,
-		Events:   events,
-		CPU:      cpu,
+		Scenario:    scenario,
+		Records:     records,
+		Events:      events,
+		CPU:         cpu,
+		AgentStatus: statuses[0], GatewayStatus: statuses[1],
 	}, analysis.Criteria{
 		RequireConnectionContention:  opts.requireContention,
 		MinOperationSuccessRatio:     opts.minSuccessRatio,

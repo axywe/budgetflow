@@ -29,3 +29,7 @@ id_ed25519*
 *.test
 *.out
 coverage.*
+
+# Python bytecode
+__pycache__/
+*.pyc

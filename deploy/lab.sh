@@ -15,6 +15,7 @@ usage: deploy/lab.sh build
        deploy/lab.sh dry-run [labrun flags]
        deploy/lab.sh calibrate [labrun flags]
        deploy/lab.sh batch [labrun flags]
+       deploy/lab.sh pilot [1|3]
        deploy/lab.sh overnight
 EOF
 }
@@ -86,6 +87,25 @@ remote_run() {
     ssh "${ssh_opts[@]}" "$remote" "$command"
 }
 
+check_pilot_idle() {
+    printf -v command 'bash -s -- %q' "$LAB_DIR"
+    ssh "${ssh_opts[@]}" "$remote" "$command" <<'CHECK'
+set -euo pipefail
+if pgrep -x labrun >/dev/null; then
+    echo "another harness is already running" >&2
+    exit 1
+fi
+if [ -f "$1/experiments/out/pilot.pid" ]; then
+    previous=$(cat "$1/experiments/out/pilot.pid")
+    if [[ "$previous" =~ ^[0-9]+$ ]] && [ -r "/proc/$previous/cmdline" ] &&
+        tr '\0' ' ' < "/proc/$previous/cmdline" | grep -q 'experiments/scripts/pilot.sh'; then
+        echo "a pilot session is already running" >&2
+        exit 1
+    fi
+fi
+CHECK
+}
+
 deploy_files() {
     build_linux
     # LAB_DIR itself cannot be created by remote_run, which cd's into it first.
@@ -148,6 +168,45 @@ case "${1:-}" in
     status)
         load_config
         remote_run bash experiments/scripts/status.sh
+        ;;
+    pilot)
+        shift
+        repetitions="${1:-3}"
+        if [ "$#" -gt 1 ] || { [ "$repetitions" != 1 ] && [ "$repetitions" != 3 ]; }; then
+            echo "usage: deploy/lab.sh pilot [1|3]" >&2
+            exit 2
+        fi
+        load_config
+        check_pilot_idle
+        deploy_files
+        remote_run bash -s -- "$LAB_USER" "$repetitions" <<'REMOTE'
+set -euo pipefail
+mkdir -p experiments/out
+if pgrep -x labrun >/dev/null; then
+    echo "another harness is already running" >&2
+    exit 1
+fi
+if [ -f experiments/out/pilot.pid ]; then
+    previous=$(cat experiments/out/pilot.pid)
+    if [[ "$previous" =~ ^[0-9]+$ ]] && [ -r "/proc/$previous/cmdline" ] &&
+        tr '\0' ' ' < "/proc/$previous/cmdline" | grep -q 'experiments/scripts/pilot.sh'; then
+        echo "a pilot session is already running" >&2
+        exit 1
+    fi
+fi
+launch_log="experiments/out/pilot-launch-$(date -u +%Y%m%dT%H%M%SZ)-$$.log"
+setsid nohup bash experiments/scripts/pilot.sh "$1" "$2" > "$launch_log" 2>&1 < /dev/null &
+pilot_pid=$!
+printf '%s\n' "$pilot_pid" > experiments/out/pilot.pid
+ln -sfn "${launch_log##*/}" experiments/out/pilot.log
+sleep 1
+if ! kill -0 "$pilot_pid" 2>/dev/null; then
+    wait "$pilot_pid"
+    echo "pilot exited before startup verification" >&2
+    exit 1
+fi
+printf 'pilot started detached; PID %s; log %s\n' "$pilot_pid" "$launch_log"
+REMOTE
         ;;
     overnight)
         load_config

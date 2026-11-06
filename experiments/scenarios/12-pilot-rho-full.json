@@ -1,0 +1,21 @@
+{
+  "name": "pilot-rho-full",
+  "purpose": "three-regime pilot: prior growth followed by finite slow release with measured rho >= 1 during 30-50 seconds",
+  "seed": 110,
+  "duration": "60s",
+  "tasks": [
+    {"name": "transition", "kind": "slow-download", "start": "0s", "target": "127.0.0.1:9080",
+     "bytes": "512MiB", "read_chunk": "16KiB",
+     "read_phases": [{"after": "0s", "delay": "0s"}, {"after": "20s", "delay": "50ms"}]},
+    {"name": "fast-1", "kind": "bulk", "start": "1s", "target": "127.0.0.1:9080", "bytes": "512MiB"},
+    {"name": "fast-2", "kind": "bulk", "start": "2s", "target": "127.0.0.1:9080", "bytes": "512MiB"},
+    {"name": "ssh", "kind": "ssh", "start": "5s", "target": "127.0.0.1:2222",
+     "user": "budgetflow", "count": 30, "min_pause": "500ms", "max_pause": "1500ms",
+     "commands": [
+       {"run": "printf 'budgetflow-marker\\n'", "expect": "budgetflow-marker"},
+       {"run": "uname -s", "expect": "Linux"},
+       {"run": "find /tmp/budgetflow-testdir -maxdepth 2 -type f | wc -l", "expect": "4"},
+       {"run": "cat /tmp/budgetflow-small-file", "expect": "budgetflow-small-file"}
+     ]}
+  ]
+}

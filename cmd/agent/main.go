@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"crypto/tls"
-	"encoding/json"
 	"flag"
 	"log/slog"
 	"net"
@@ -87,7 +86,13 @@ func run(logger *slog.Logger, opts options, flowFlags *cli.FlowFlags) error {
 		"max_window", cfg.Flow.MaxWindow)
 
 	if opts.statusEvery > 0 {
-		go printStatus(ctx, conn, opts.statusEvery)
+		go func() {
+			if err := printStatus(ctx, conn, opts.statusEvery); err != nil {
+				logger.Error("status check failed", "error", err)
+				_ = conn.Close()
+				stop()
+			}
+		}()
 	}
 
 	l, err := net.Listen("tcp", opts.listen)
@@ -99,7 +104,7 @@ func run(logger *slog.Logger, opts options, flowFlags *cli.FlowFlags) error {
 		"socket_buffer", opts.socketBuffer)
 
 	srv := &socks5.Server{Dialer: dialer{conn: conn}, Logger: logger}
-	return srv.Serve(ctx, listener{Listener: l, bufferSize: opts.socketBuffer})
+	return srv.Serve(ctx, listener{Listener: l, bufferSize: opts.socketBuffer, logger: logger})
 }
 
 // listener fixes the buffers of every accepted SOCKS5 connection. Consumption
@@ -108,6 +113,7 @@ func run(logger *slog.Logger, opts options, flowFlags *cli.FlowFlags) error {
 type listener struct {
 	net.Listener
 	bufferSize int
+	logger     *slog.Logger
 }
 
 func (l listener) Accept() (net.Conn, error) {
@@ -115,9 +121,11 @@ func (l listener) Accept() (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tcp, ok := conn.(*net.TCPConn); ok && l.bufferSize > 0 {
-		_ = tcp.SetWriteBuffer(l.bufferSize)
-		_ = tcp.SetReadBuffer(l.bufferSize)
+	if tcp, ok := conn.(*net.TCPConn); ok {
+		if err := cli.ConfigureSocketBuffers(tcp, l.bufferSize, "agent", l.logger); err != nil {
+			_ = conn.Close()
+			return nil, err
+		}
 	}
 	return conn, nil
 }
@@ -135,16 +143,6 @@ func (d dialer) Open(ctx context.Context, address string) (socks5.Stream, error)
 	return s, nil
 }
 
-func printStatus(ctx context.Context, conn *tunnel.Conn, every time.Duration) {
-	ticker := time.NewTicker(every)
-	defer ticker.Stop()
-	enc := json.NewEncoder(os.Stdout)
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			_ = enc.Encode(conn.Snapshot())
-		}
-	}
+func printStatus(ctx context.Context, conn *tunnel.Conn, every time.Duration) error {
+	return cli.PrintStatus(ctx, conn, every, os.Stdout)
 }

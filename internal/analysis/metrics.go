@@ -17,7 +17,8 @@ import (
 
 // StatusSnapshot is the part of a tunnel status record used offline.
 type StatusSnapshot struct {
-	Counters telemetry.Snapshot `json:"counters"`
+	Counters           telemetry.Snapshot `json:"counters"`
+	InvariantViolation string             `json:"invariant_violation,omitempty"`
 }
 
 // MetricInput is all data needed to reconstruct one run.
@@ -41,6 +42,8 @@ type RunMetrics struct {
 	Control                ControlMetrics      `json:"control"`
 	TaskStreams            []TaskStreamMapping `json:"task_streams,omitempty"`
 	TaskAssignmentWarnings []string            `json:"task_assignment_warnings,omitempty"`
+	StatusIssues           []Issue             `json:"status_issues,omitempty"`
+	RuntimeStatusChecked   bool                `json:"runtime_status_checked"`
 }
 
 // SeriesPoint is one plot-ready state change aligned to the workload start.
@@ -198,7 +201,11 @@ func AnalyzeRun(input MetricInput) (RunMetrics, error) {
 		lastByRole[event.Role] = event.TimeNS
 	}
 
-	result := RunMetrics{Scenario: input.Scenario.Name}
+	result := RunMetrics{
+		Scenario:             input.Scenario.Name,
+		StatusIssues:         runtimeInvariantIssues(input.AgentStatus, input.GatewayStatus),
+		RuntimeStatusChecked: input.AgentStatus != nil && input.GatewayStatus != nil,
+	}
 	result.Tasks = taskMetrics(input.Records)
 	origin := inferRunStart(input.Records)
 	taskByStream, warnings, err := assignTasks(input.Scenario, input.Records, input.Events, origin, input.TaskStreams)
@@ -672,15 +679,26 @@ func combineControl(statuses ...*StatusSnapshot) ControlMetrics {
 	return result
 }
 
-// LoadStatus returns the last complete status snapshot in a JSON Lines stream.
+// LoadStatus keeps the last counters and first invariant failure in the log.
 func LoadStatus(r io.Reader) (StatusSnapshot, error) {
 	var status StatusSnapshot
-	seen := false
+	seen, snapshot := false, false
 	err := scanJSONLines(r, func(line []byte) error {
-		if err := jsonUnmarshal(line, &status); err != nil {
+		var record struct {
+			Counters           *telemetry.Snapshot `json:"counters"`
+			InvariantViolation string              `json:"invariant_violation"`
+		}
+		if err := jsonUnmarshal(line, &record); err != nil {
 			return err
 		}
 		seen = true
+		if record.Counters != nil {
+			status.Counters = *record.Counters
+			snapshot = true
+		}
+		if status.InvariantViolation == "" {
+			status.InvariantViolation = record.InvariantViolation
+		}
 		return nil
 	})
 	if err != nil {
@@ -688,6 +706,9 @@ func LoadStatus(r io.Reader) (StatusSnapshot, error) {
 	}
 	if !seen {
 		return StatusSnapshot{}, errors.New("analysis: status log is empty")
+	}
+	if !snapshot && status.InvariantViolation == "" {
+		return StatusSnapshot{}, errors.New("analysis: status log has no complete snapshot")
 	}
 	return status, nil
 }

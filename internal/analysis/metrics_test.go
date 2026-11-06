@@ -284,3 +284,50 @@ func TestLoadStatusUsesTheLastCompleteSnapshot(t *testing.T) {
 		t.Fatalf("status = %+v", status)
 	}
 }
+
+func TestLoadStatusRetainsInvariantFailureAcrossSnapshots(t *testing.T) {
+	for _, log := range []string{
+		`{"invariant_violation":"S_i exceeds L_i"}` + "\n" + `{"counters":{"tx_data_bytes":20}}`,
+		`{"counters":{"tx_data_bytes":20}}` + "\n" + `{"invariant_violation":"S_i exceeds L_i"}`,
+		`{"invariant_violation":"S_i exceeds L_i"}`,
+	} {
+		status, err := LoadStatus(strings.NewReader(log + "\n"))
+		if err != nil {
+			t.Fatalf("load status: %v", err)
+		}
+		if status.InvariantViolation != "S_i exceeds L_i" {
+			t.Fatalf("invariant failure was lost: %+v", status)
+		}
+		if strings.Contains(log, "counters") && status.Counters.TxDataBytes != 20 {
+			t.Fatalf("last complete counters were lost: %+v", status)
+		}
+	}
+}
+
+func TestLoadStatusRejectsLogsWithoutSnapshotOrFailure(t *testing.T) {
+	for _, log := range []string{"", "{}\n", "{\"counters\":null}\n", "not-json\n"} {
+		if _, err := LoadStatus(strings.NewReader(log)); err == nil {
+			t.Fatalf("accepted status log %q without a snapshot or invariant failure", log)
+		}
+	}
+}
+
+func TestAnalyzeRunRetainsRuntimeInvariantFailure(t *testing.T) {
+	input := healthyPilotInput()
+	status, err := LoadStatus(strings.NewReader(
+		`{"invariant_violation":"receiver accounting"}` + "\n" + `{"counters":{}}` + "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	metrics, err := AnalyzeRun(MetricInput{
+		Scenario: input.Scenario, Records: input.Records, Events: input.Events,
+		MemoryBudget: 2 << 20, AgentStatus: &status, GatewayStatus: &StatusSnapshot{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !metrics.RuntimeStatusChecked || len(metrics.StatusIssues) != 1 ||
+		metrics.StatusIssues[0].Code != "runtime_invariant_violation" {
+		t.Fatalf("runtime invariant evidence was lost: %+v", metrics)
+	}
+}

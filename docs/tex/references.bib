@@ -1,7 +1,7 @@
 @inproceedings{kung1994credit,
   author    = {H. T. Kung and Trevor Blackwell and Alan Chapman},
-  title     = {Credit-Based Flow Control for {ATM} Networks: Credit Update Protocol, Adaptive Credit Allocation and Statistical Multiplexing},
-  booktitle = {Proceedings of ACM SIGCOMM '94},
+  title     = {Credit-based flow control for {ATM} networks: Credit update protocol, adaptive credit allocation and statistical multiplexing},
+  booktitle = {Proceedings of {ACM SIGCOMM} '94},
   pages     = {101--114},
   year      = {1994},
   url       = {https://www.eecs.harvard.edu/~htk/publication/1994-sigcomm-kung-blackwell-chapman.pdf}
@@ -9,8 +9,8 @@
 
 @inproceedings{kung1995receiver,
   author    = {H. T. Kung and Koling Chang},
-  title     = {Receiver-Oriented Adaptive Buffer Allocation in Credit-Based Flow Control for {ATM} Networks},
-  booktitle = {Proceedings of IEEE INFOCOM '95},
+  title     = {Receiver-oriented adaptive buffer allocation in credit-based flow control for {ATM} networks},
+  booktitle = {Proceedings of {IEEE INFOCOM} '95},
   pages     = {239--252},
   year      = {1995},
   url       = {https://www.eecs.harvard.edu/~htk/publication/1995-infocom-kung-chang.pdf}
@@ -18,8 +18,8 @@
 
 @inproceedings{semke1998automatic,
   author    = {Jeffrey Semke and Jamshid Mahdavi and Matthew Mathis},
-  title     = {Automatic {TCP} Buffer Tuning},
-  booktitle = {Proceedings of ACM SIGCOMM '98},
+  title     = {Automatic {TCP} buffer tuning},
+  booktitle = {Proceedings of {ACM SIGCOMM} '98},
   pages     = {315--323},
   year      = {1998},
   doi       = {10.1145/285243.285292},
@@ -40,7 +40,7 @@
 
 @techreport{rfc9000,
   author      = {Jana Iyengar and Martin Thomson},
-  title       = {{QUIC}: A {UDP}-Based Multiplexed and Secure Transport},
+  title       = {{QUIC}: A {UDP}-based multiplexed and secure transport},
   institution = {RFC Editor},
   type        = {RFC},
   number      = {9000},
@@ -52,7 +52,7 @@
 
 @techreport{rfc4254,
   author      = {Tatu Ylonen and Chris Lonvick},
-  title       = {The Secure Shell ({SSH}) Connection Protocol},
+  title       = {The {Secure Shell} ({SSH}) connection protocol},
   institution = {RFC Editor},
   type        = {RFC},
   number      = {4254},
@@ -62,60 +62,60 @@
   url         = {https://www.rfc-editor.org/rfc/rfc4254.html}
 }
 
-@misc{gquic-flowcontrol,
+@online{gquic-flowcontrol,
   author = {Robbie Shade},
-  title  = {Flow Control in {QUIC}},
+  title  = {Flow control in {QUIC}},
   year   = {2016},
   month  = may,
   url    = {https://docs.google.com/document/d/1F2YfdDXKpy20WVKJueEf4abn_LVZHhMUMS5gX6Pgjl4/edit},
-  howpublished = {\url{https://docs.google.com/document/d/1F2YfdDXKpy20WVKJueEf4abn_LVZHhMUMS5gX6Pgjl4/edit}},
-  note   = {Google QUIC design document. Accessed 21 October 2026}
+  urldate = {2026-10-21},
+  note   = {Google QUIC design document}
 }
 
-@misc{quicgo-flowcontrol,
+@online{quicgo-flowcontrol,
   author = {{quic-go contributors}},
-  title  = {Receive Flow-Control Implementation},
+  title  = {Receive flow-control implementation},
   year   = {2025},
   url    = {https://github.com/quic-go/quic-go/tree/c2e784aaf21fe66f55b166249d8c9dc9b0aa0fc7/internal/flowcontrol},
-  howpublished = {\url{https://github.com/quic-go/quic-go/tree/c2e784aaf21fe66f55b166249d8c9dc9b0aa0fc7/internal/flowcontrol}},
-  note   = {Version 0.54.0. Accessed 21 October 2026}
+  urldate = {2026-10-21},
+  note   = {Version 0.54.0}
 }
 
-@misc{yamux-src,
+@online{yamux-src,
   author = {{rust-yamux contributors}},
-  title  = {Stream Receive Flow Controller},
+  title  = {Stream receive flow controller},
   year   = {2026},
   url    = {https://github.com/libp2p/rust-yamux/blob/6610cff7b3fe81aeb4fda9fa96d7ac4b3b2dbaf8/yamux/src/connection/stream/flow_control.rs},
-  howpublished = {\url{https://github.com/libp2p/rust-yamux/blob/6610cff7b3fe81aeb4fda9fa96d7ac4b3b2dbaf8/yamux/src/connection/stream/flow_control.rs}},
-  note   = {Source snapshot of 21 September 2026. Accessed 21 October 2026}
+  urldate = {2026-10-21},
+  note   = {Source snapshot of 21 September 2026}
 }
 
-@misc{grpc-core-flowcontrol,
+@online{grpc-core-flowcontrol,
   author = {{gRPC authors}},
-  title  = {{C-core HTTP/2} Flow Control},
+  title  = {{C-core HTTP/2} flow control},
   year   = {2025},
   url    = {https://github.com/grpc/grpc/blob/6eae42baf0dc7950a8c25d227575a0d24c9aa286/src/core/ext/transport/chttp2/transport/flow_control.cc},
-  howpublished = {\url{https://github.com/grpc/grpc/blob/6eae42baf0dc7950a8c25d227575a0d24c9aa286/src/core/ext/transport/chttp2/transport/flow_control.cc}},
-  note   = {Version 1.73.1. Accessed 21 October 2026}
+  urldate = {2026-10-21},
+  note   = {Version 1.73.1}
 }
 
-@misc{linux-tcp-autotuning,
+@online{linux-tcp-autotuning,
   author = {{Linux kernel developers}},
-  title  = {{IP Sysctl}: {TCP} Receive-Buffer and Memory Controls},
+  title  = {{IP Sysctl}: {TCP} receive-buffer and memory controls},
   year   = {2025},
   url    = {https://docs.kernel.org/6.17/networking/ip-sysctl.html},
-  howpublished = {\url{https://docs.kernel.org/6.17/networking/ip-sysctl.html}},
+  urldate = {2026-10-21},
   note   = {Linux 6.17 documentation: tcp\_moderate\_rcvbuf, tcp\_rmem,
-            tcp\_mem. Accessed 21 October 2026}
+            tcp\_mem}
 }
 
 @article{lee2022enhanced,
   author  = {Sunwoo Lee and Donghyeok An},
-  title   = {Enhanced Flow Control for Low Latency in {QUIC}},
+  title   = {Enhanced flow control for low latency in {QUIC}},
   journal = {Energies},
   volume  = {15},
   number  = {12},
-  pages   = {4241},
+  eid     = {4241},
   year    = {2022},
   doi     = {10.3390/en15124241},
   url     = {https://www.mdpi.com/1996-1073/15/12/4241}
@@ -123,7 +123,7 @@
 
 @article{amponis2024channel,
   author  = {George Amponis and Thomas Lagkas and Vasileios Argyriou and Panagiotis I. Radoglou-Grammatikis and Konstantinos Kyranou and Ioannis Makris and Panagiotis G. Sarigiannidis},
-  title   = {Channel-Aware {QUIC} Control for Enhanced {CAM} Communications in {C-V2X} Deployments Over Aerial Base Stations},
+  title   = {Channel-aware {QUIC} control for enhanced {CAM} communications in {C-V2X} deployments over aerial base stations},
   journal = {IEEE Transactions on Vehicular Technology},
   volume  = {73},
   number  = {7},
@@ -135,10 +135,10 @@
 
 @inproceedings{marx2020diversity,
   author    = {Robin Marx and Joris Herbots and Wim Lamotte and Peter Quax},
-  title     = {Same Standards, Different Decisions:
-               A Study of {QUIC} and {HTTP/3} Implementation Diversity},
+  title     = {Same standards, different decisions:
+               A study of {QUIC} and {HTTP/3} implementation diversity},
   booktitle = {Proceedings of the Workshop on the Evolution,
-               Performance, and Interoperability of QUIC},
+               Performance, and Interoperability of {QUIC}},
   pages     = {14--20},
   year      = {2020},
   publisher = {Association for Computing Machinery},

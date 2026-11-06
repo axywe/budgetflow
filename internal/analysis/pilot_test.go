@@ -98,6 +98,41 @@ func TestCheckPilotRejectsAFlowControlViolation(t *testing.T) {
 	assertIssue(t, report, "flow_control_violation")
 }
 
+func TestCheckPilotRejectsRuntimeInvariantFailureFromEitherEndpoint(t *testing.T) {
+	for _, role := range []string{"agent", "gateway"} {
+		t.Run(role, func(t *testing.T) {
+			input := healthyPilotInput()
+			input.AgentStatus, input.GatewayStatus = &StatusSnapshot{}, &StatusSnapshot{}
+			status, err := LoadStatus(strings.NewReader(
+				`{"invariant_violation":"receiver accounting"}` + "\n" + `{"counters":{}}` + "\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if role == "agent" {
+				input.AgentStatus = &status
+			} else {
+				input.GatewayStatus = &status
+			}
+			report := CheckPilot(input, pilotCriteria())
+			assertIssue(t, report, "runtime_invariant_violation")
+			if !report.RuntimeStatusChecked || !strings.Contains(report.Issues[0].Message, role) {
+				t.Fatalf("status evidence = %+v", report)
+			}
+		})
+	}
+}
+
+func TestCheckPilotReportsRuntimeStatusCoverage(t *testing.T) {
+	input := healthyPilotInput()
+	if report := CheckPilot(input, pilotCriteria()); report.RuntimeStatusChecked || !report.Valid {
+		t.Fatalf("legacy run without runtime status = %+v", report)
+	}
+	input.AgentStatus, input.GatewayStatus = &StatusSnapshot{}, &StatusSnapshot{}
+	if report := CheckPilot(input, pilotCriteria()); !report.RuntimeStatusChecked || !report.Valid {
+		t.Fatalf("healthy runtime status = %+v", report)
+	}
+}
+
 func TestCheckPilotRejectsMissingOrFailedTaskOperations(t *testing.T) {
 	input := healthyPilotInput()
 	input.Records = input.Records[:2]

@@ -17,6 +17,14 @@ echo "disk free  : $(df -h --output=avail / | tail -1 | tr -d ' ')"
 echo "load       : $(cut -d' ' -f1-3 /proc/loadavg)"
 
 echo
+echo "pilot log, last 12 lines:"
+if [ -f experiments/out/pilot.log ]; then
+    tail -12 experiments/out/pilot.log | sed 's/^/  /'
+else
+    echo "  (no pilot log yet)"
+fi
+
+echo
 echo "queue log, last 12 lines:"
 if [ -f experiments/out/overnight.log ]; then
     tail -12 experiments/out/overnight.log | sed 's/^/  /'

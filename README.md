@@ -25,6 +25,7 @@ is `growth-only`; see
 | [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken, and the boundary of what the evidence covers |
 | [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
 | [docs/BIBLIOGRAPHY.md](docs/BIBLIOGRAPHY.md) | the sources behind every literature claim, and how far each is verified |
+| [docs/tex/main.tex](docs/tex/main.tex) | APA 7 student-paper proposal; `make latex` builds `docs/tex/build/main.pdf` (Tectonic and compatible Biber required; see [AGENTS.md](AGENTS.md)) |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
 | [experiments/analysis/README.md](experiments/analysis/README.md) | event log schema and the metrics derived from it |

@@ -6,8 +6,6 @@ package main
 import (
 	"context"
 	"crypto/tls"
-	"encoding/json"
-	"errors"
 	"flag"
 	"io"
 	"log/slog"
@@ -117,7 +115,12 @@ func serveTunnel(ctx context.Context, logger *slog.Logger, raw net.Conn,
 	logger.Info("tunnel accepted", "peer", raw.RemoteAddr().String(), "policy", conn.Policy())
 
 	if opts.statusEvery > 0 {
-		go printStatus(ctx, conn, opts.statusEvery)
+		go func() {
+			if err := printStatus(ctx, conn, opts.statusEvery); err != nil {
+				logger.Error("status check failed", "error", err)
+				_ = conn.Close()
+			}
+		}()
 	}
 
 	var wg sync.WaitGroup
@@ -152,11 +155,12 @@ func handleStream(ctx context.Context, logger *slog.Logger, stream *tunnel.Strea
 	}
 	defer target.Close()
 
-	if tcp, ok := target.(*net.TCPConn); ok && opts.socketBuffer > 0 {
-		// Fixing the kernel send buffer keeps a slow application from being
-		// hidden behind an auto-tuned socket buffer.
-		_ = tcp.SetWriteBuffer(opts.socketBuffer)
-		_ = tcp.SetReadBuffer(opts.socketBuffer)
+	if tcp, ok := target.(*net.TCPConn); ok {
+		if err := cli.ConfigureSocketBuffers(tcp, opts.socketBuffer, "gateway", logger); err != nil {
+			logger.Error("socket buffer configuration failed", "error", err)
+			_ = stream.Reject(protocol.ErrorConnectFailed, err.Error())
+			return
+		}
 	}
 
 	if err := stream.Accept(); err != nil {
@@ -182,19 +186,6 @@ func handleStream(ctx context.Context, logger *slog.Logger, stream *tunnel.Strea
 	wg.Wait()
 }
 
-func printStatus(ctx context.Context, conn *tunnel.Conn, every time.Duration) {
-	ticker := time.NewTicker(every)
-	defer ticker.Stop()
-	enc := json.NewEncoder(os.Stdout)
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			if err := conn.CheckInvariants(); err != nil && !errors.Is(err, context.Canceled) {
-				_ = enc.Encode(map[string]string{"invariant_violation": err.Error()})
-			}
-			_ = enc.Encode(conn.Snapshot())
-		}
-	}
+func printStatus(ctx context.Context, conn *tunnel.Conn, every time.Duration) error {
+	return cli.PrintStatus(ctx, conn, every, os.Stdout)
 }

@@ -1,37 +1,76 @@
-\documentclass[11pt]{article}
+\documentclass[stu,12pt,floatsintext,nofontenc,nolmodern]{apa7}
 
-\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[american]{babel}
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
 \usepackage{listings}
-\usepackage[T1]{fontenc}
+\usepackage{setspace}
 \usepackage{xurl}
-\usepackage[hidelinks]{hyperref}
-\usepackage{lmodern}
+\usepackage{csquotes}
+\usepackage[style=apa,backend=biber]{biblatex}
+\addbibresource{references.bib}
+\hypersetup{hidelinks}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.7em}
+\title{Adaptive Receive-Credit Management under a Fixed Memory Budget
+in a Multiplexed TCP Tunnel}
+\authorsnames{Dmitrii Turunov}
+\authorsaffiliations{Seidenberg School of Computer Science and Information Systems,
+Pace University}
+\course{CS 693: Thesis I}
+\professor{Prof. Lixin Tao}
+\duedate{October 29, 2026}
+
+\abstract{This proposal investigates prospective receive-window backoff in a
+multiplexed TCP tunnel with a fixed shared receive-credit budget. A stream that
+initially consumes data quickly can justify a large receive window and later
+become a slow consumer. Under monotonic absolute flow-control limits, the
+receiver cannot revoke credit already advertised to the sender; it can only
+reduce the target for future credit replenishment. The implemented controller
+combines growth based on demand and rapid consumption with backoff based on
+buffered-data age and local socket-write stalls. An analytical bound relates
+achievable credit reclamation to outstanding authorization and subsequent
+release, distinguishing stalled receivers from slow but active consumers. The
+evaluation protocol compares adaptive, growth-only, static-small, and
+static-large policies in the same instrumented Go tunnel. The workload driver
+supports fast transfers, controlled slow consumers, and interactive traffic.
+Its application records and the tunnel's event logs distinguish operation
+latency, application goodput, buffered payload, and authorization commitment.}
 
 \begin{document}
+\maketitle
 
-\section{Introduction and Research Question}
+The application domain is a remote-access tunnel: a local SOCKS5 agent carries
+SSH sessions, web requests, and downloads over one TLS/TCP connection to a
+gateway. A user can keep an SSH session active while a download's reader slows
+or pauses. These streams share receive credit even though their local
+consumption rates differ. The same allocation problem appears in HTTP/2,
+HTTP/3, gRPC, and stream multiplexers such as yamux.
 
-Multiplexed transport systems allow multiple logical streams to share a
-single underlying reliable connection. This reduces connection-management
-overhead, but it also creates a resource-allocation problem when receive
-buffer space or receive credit is shared between streams.
-
-In the proposed system, each logical stream has an independent
+In this system, each logical stream has an independent
 receiver-controlled flow-control window, while all streams share a fixed
-receive-credit budget. A large per-stream window can improve throughput for
+receive-credit budget. A large per-stream window can improve goodput for
 a fast consumer, especially when network RTT is high. However, if a stream
 first receives a large window and later begins consuming data slowly, it may
 continue to occupy a substantial fraction of the shared receive-credit
 budget. This can delay other streams even though the slow stream no longer
 benefits from the large allocation.
+
+The two evaluation objectives are aggregate application goodput and
+receive-credit efficiency, together with interactive P95/P99 latency and the
+maximum completion time of short operations. The budget \(M\) bounds
+outstanding payload authorization per connection, excluding kernel buffers and
+runtime overhead. At a gateway, per-connection commitments contribute to the
+resource cost of serving multiple users; the controller itself operates on
+one connection at a time.
 
 The central research question of this thesis is:
 
@@ -39,19 +78,19 @@ The central research question of this thesis is:
 Does reducing the future receive-window target of a stream after its
 consumption rate decreases improve the allocation of a limited shared
 receive-credit budget compared with growth-only receive-window autotuning,
-without materially reducing the throughput of streams that remain fast?
+without materially reducing the goodput of streams that remain fast?
 \end{quote}
 
 \section{Related Work}
 
-One of the closest earlier works is Credit-Based Flow Control for ATM
-Networks by Kung, Blackwell, and Chapman \cite{kung1994credit}. The authors
+One of the closest earlier works is \enquote{Credit-Based Flow Control for ATM
+Networks} by \textcite{kung1994credit}. The authors
 studied several virtual connections that share one receiver buffer. The
 amount of credit for each connection can increase or decrease depending on
 its traffic. They also studied cases where a connection first receives a
 large allocation and later becomes blocked.
 
-Kung and Chang \cite{kung1995receiver} permit allocation decreases through
+\textcite{kung1995receiver} permit allocation decreases through
 synchronized replacement intervals: the sender applies the difference
 between new and current allocations to its credit balance. This reduces
 sender entitlement while previously buffered or in-flight cells still
@@ -65,7 +104,7 @@ can only restrict future credit replenishment, and the reduction
 in outstanding authorization depends on subsequent consumption.
 This distinction motivates the analytical model developed below.
 
-Semke, Mahdavi, and Mathis \cite{semke1998automatic} adjust sender socket-buffer
+\textcite{semke1998automatic} adjust sender socket-buffer
 targets using the congestion window and a max-min fair share of limited
 memory across concurrent TCP connections. Their hysteresis limits target
 flapping, and reductions take effect as acknowledged data leaves the buffer.
@@ -74,7 +113,7 @@ reduction. Here, the controlled quantity is outstanding receive authorization
 across logical streams.
 
 HTTP/2 and QUIC are modern examples of stream-level and connection-level
-flow control \cite{rfc9113,rfc9000}. HTTP/2 permits changing active stream
+flow control \parencite{rfc9113,rfc9000}. HTTP/2 permits changing active stream
 windows through \texttt{SETTINGS\_INITIAL\_WINDOW\_SIZE}, including reductions;
 the receiver must still tolerate previously permitted data. QUIC advertises
 absolute limits and requires senders to ignore smaller subsequent values.
@@ -84,62 +123,62 @@ from consumption.
 
 Google QUIC's autotuning design doubles the receive window when successive
 half-window updates occur within two smoothed RTTs, up to a configured bound
-\cite{gquic-flowcontrol}. Its target grows monotonically. In quic-go v0.54.0,
+\parencite{gquic-flowcontrol}. Its target grows monotonically. In quic-go v0.54.0,
 rapid consumption similarly triggers capped window doubling, and stream
-growth can request a larger connection window \cite{quicgo-flowcontrol}.
-These are close growth-oriented references for the proposed controller.
+growth can request a larger connection window \parencite{quicgo-flowcontrol}.
+These are close growth-oriented references for the implemented controller.
 
 The rust-yamux implementation multiplexes streams over one reliable
 connection and doubles a stream's maximum receive window when at least half
-is consumed within two RTTs \cite{yamux-src}. It bounds aggregate window
+is consumed within two RTTs \parencite{yamux-src}. It bounds aggregate window
 growth using stream maxima and reserved initial windows, and retains grown
-maxima. This accounting concerns configured windows; the proposed tunnel
+maxima. This accounting concerns configured windows; this tunnel
 also enforces a dynamic connection limit over outstanding authorization.
 
 gRPC C-core adjusts a transport-wide initial-stream-window target from BDP
-estimates and global memory pressure \cite{grpc-core-flowcontrol}. It can
+estimates and global memory pressure \parencite{grpc-core-flowcontrol}. It can
 lower that target through HTTP/2 settings. This establishes a production
 example of receive-window reduction driven by a common transport signal;
-the proposed backoff uses each stream's consumption and queue state.
+the implemented backoff uses each stream's consumption and queue state.
 
 SSH uses independent channel windows and positive
-\texttt{SSH\_MSG\_CHANNEL\_WINDOW\_ADJUST} increments \cite{rfc4254}, providing
+\texttt{SSH\_MSG\_CHANNEL\_WINDOW\_ADJUST} increments \parencite{rfc4254}, providing
 another precedent for credit-controlled multiplexing. Linux TCP receive-buffer
 autotuning operates at socket level, subject to \texttt{tcp\_rmem} limits
-and \texttt{tcp\_mem} pressure controls \cite{linux-tcp-autotuning}. These
+and \texttt{tcp\_mem} pressure controls \parencite{linux-tcp-autotuning}. These
 mechanisms motivate distinguishing socket memory, logical-stream targets,
 and outstanding receive authorization.
 
-Enhanced Flow Control for Low Latency in QUIC by Lee and An
-\cite{lee2022enhanced} selects growth factors from allocation ratios: the
+In \enquote{Enhanced Flow Control for Low Latency in QUIC},
+\textcite{lee2022enhanced} select growth factors from allocation ratios: the
 stream window relative to its upper bound, and summed stream windows
 relative to the connection bound. These ratios describe allocated window
 headroom rather than queued unread payload. Their controller accelerates
 growth when more headroom remains.
 
-Marx et al. \cite{marx2020diversity} document substantial variation in QUIC
+\textcite{marx2020diversity} document substantial variation in QUIC
 flow-control update behavior across implementations. Their findings motivate
 fixing update timing, accounting, and scheduling across policy comparisons.
 
-Channel-Aware QUIC Control for Enhanced CAM Communications by Amponis
-et al. \cite{amponis2024channel} jointly adapt congestion control and stream
+In \enquote{Channel-Aware QUIC Control for Enhanced CAM Communications},
+\textcite{amponis2024channel} jointly adapt congestion control and stream
 flow control for volatile vehicular and aerial links, using acknowledgment
-timing across streams. The proposed experiment instead fixes transport
+timing across streams. The comparison protocol fixes transport
 behavior while varying receive-credit policy under controlled consumption.
 
-The proposed study will compare per-stream backoff with static-small,
-static-large, and growth-only under the same transport and shared-budget
-conditions. It will measure authorization commitment, competing-operation
-latency, and fast-stream throughput. The analytical bound will explain when
-subsequent release can make credit available during contention.
+The comparison covers per-stream backoff, static-small, static-large, and
+growth-only under the same transport and shared-budget conditions. The
+metrics distinguish authorization commitment, competing-operation latency,
+and fast-stream goodput. The analytical bound describes when subsequent
+release can reduce outstanding authorization during contention.
 
 \section{System Architecture}
 
-The proposed system consists of a local client agent and a remote gateway. Local applications connect to the agent through SOCKS5 using separate TCP connections. The agent represents each application connection as an independent logical stream and multiplexes multiple logical streams over one long-lived TLS/TCP connection to the gateway.
+The implemented system consists of a local client agent and a remote gateway. Local applications connect to the agent through SOCKS5 using separate TCP connections. The agent represents each application connection as an independent logical stream and multiplexes multiple logical streams over one long-lived TLS/TCP connection to the gateway.
 
 On the receiving side, each logical stream has its own receive-credit target,
 while all streams share one fixed receive-credit budget. The adaptive policy
-will limit continued renewal of large authorizations for poorly consumed
+limits continued renewal of large authorizations for poorly consumed
 streams.
 
 The per-stream receive-credit mechanism operates above TCP flow control.
@@ -149,28 +188,24 @@ may contribute to that connection. Consequently, a stream may be blocked by
 its logical-stream credit even when the underlying TCP connection itself is
 able to transmit additional data.
 
-\begin{center}
+\begin{figure}[!htbp]
+\caption{Download Direction and Receive-Credit Accounting}
+\label{fig:architecture}
+\centering
 \begin{tikzpicture}[
-    node distance=0.9cm,
     app/.style={
         draw,
         rounded corners,
-        minimum width=2.0cm,
+        minimum width=3.9cm,
         minimum height=0.75cm,
         align=center
     },
     box/.style={
         draw,
         rounded corners,
-        minimum width=6.2cm,
-        minimum height=0.9cm,
+        text width=3.5cm,
+        minimum height=3.6cm,
         align=center
-    },
-    side/.style={
-        draw,
-        dashed,
-        rounded corners,
-        inner sep=0.35cm
     },
     arrow/.style={
         -{Latex[length=2mm]},
@@ -178,62 +213,45 @@ able to transmit additional data.
     }
 ]
 
-\node[app] (ssh) {SSH};
-\node[app, right=0.8cm of ssh] (http) {HTTP};
-\node[app, right=0.8cm of http] (other) {Application};
-
-\node[box, below=1.1cm of http] (agent) {
-    Local Agent\\
-    SOCKS5 + Multiplexer
+\node[box] (agent) at (0,0) {
+    \textbf{Agent: receiver}\\[4pt]
+    Per-stream queues\\
+    \(B_i=R_i-C_i\)\\
+    \(E_i=L_i-C_i\)\\[4pt]
+    Shared budget \(M\)\\
+    \(L_\Sigma-C_\Sigma\le M\)
 };
-
-\node[box, below=1.5cm of agent] (gateway) {
-    Gateway\\
-    Demultiplexer + Receiver
+\node[box] (gateway) at (8.5,0) {
+    \textbf{Gateway: sender}\\[4pt]
+    Per-stream send queues\\
+    Sent offsets \(S_i\)\\[4pt]
+    Fixed round-robin writer\\
+    Control frames first
 };
+\node[app, above=1cm of agent] (apps) {SSH / Browser / Download};
+\node[app, above=1cm of gateway] (servers) {Remote servers};
 
-\node[box, below=of gateway] (streams) {
-    Per-stream receive-credit targets\\[2pt]
-    Stream 1
-    \qquad
-    Stream 2
-    \qquad
-    \(\ldots\)
-    \qquad
-    Stream \(n\)
-};
-
-\node[box, below=of streams] (budget) {
-    Shared receive-credit budget
-};
-
-\draw[arrow] (ssh) -- (agent);
-\draw[arrow] (http) -- node[right]{TCP} (agent);
-\draw[arrow] (other) -- (agent);
-
-\draw[arrow] (agent) --
-    node[right]{TLS/TCP multiplexed connection}
-    (gateway);
-
-\draw[arrow] (gateway) -- (streams);
-\draw[arrow] (streams) -- node[right]{share} (budget);
-
-\node[
-    side,
-    fit=(ssh)(http)(other)(agent),
-    label={[anchor=south west]north west:\textbf{Client side}}
-] {};
-
-\node[
-    side,
-    fit=(gateway)(streams)(budget),
-    label={[anchor=south west]north west:\textbf{Server side}}
-] {};
+\draw[arrow, <->] (apps) -- node[right, font=\scriptsize]{SOCKS5/TCP} (agent);
+\draw[arrow, <->] (servers) -- node[right, font=\scriptsize]{TCP} (gateway);
+\draw[arrow] ([yshift=1cm]gateway.west) --
+    node[above, font=\scriptsize]{DATA} ([yshift=1cm]agent.east);
+\draw[arrow] (gateway.west) --
+    node[above, align=center, font=\scriptsize]{STREAM\_BLOCKED\\CONNECTION\_BLOCKED}
+    (agent.east);
+\draw[arrow] ([yshift=-1cm]agent.east) --
+    node[above, align=center, font=\scriptsize]{WINDOW\_UPDATE\\MAX\_STREAM\_DATA / MAX\_DATA}
+    ([yshift=-1cm]gateway.west);
+\node[font=\small] at (4.25,-2.2) {One TLS/TCP connection};
 
 \end{tikzpicture}
-\end{center}
+\par\smallskip
+\begin{minipage}{0.95\linewidth}
+\small Reverse-direction payload has independent receive accounting at the
+gateway. WINDOW\_UPDATE denotes the two absolute-limit frame types shown.
+\end{minipage}
+\end{figure}
 
-\subsection{Receive-credit accounting and shared capacity}
+\subsection{Receive-Credit Accounting and Shared Capacity}
 
 Each endpoint maintains independent receive accounting for each direction.
 For stream \(i\), let \(S_i\), \(R_i\), and \(C_i\) denote cumulative bytes
@@ -245,6 +263,33 @@ B_i=R_i-C_i,\qquad E_i=L_i-C_i.
 \]
 Thus authorization includes buffered bytes, data in flight, and credit the
 sender can still use.
+
+\begin{table}[!htbp]
+\caption{Notation and Accounting or Pseudocode Names}
+\label{tab:notation}
+\centering
+\begin{singlespace}
+\small
+\begin{tabular}{@{}p{0.12\linewidth}p{0.37\linewidth}p{0.45\linewidth}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Name or expression} & \textbf{Meaning} \\
+\midrule
+\(W_i\) & \texttt{target\_window} & Target for future grants \\
+\(B_i\) & \texttt{buffered\_bytes} & Queued payload, \(R_i-C_i\) \\
+\(S_i\) & \texttt{sent} & Cumulative sender progress \\
+\(R_i\) & \texttt{received} & Cumulative receiver progress \\
+\(C_i\) & \texttt{consumed} & Bytes accepted by the local socket \\
+\(L_i\) & \texttt{limit} & Advertised absolute stream limit \\
+\(E_i\) & \texttt{limit - consumed} & Outstanding authorization \\
+\(X_i\) & \texttt{sent - consumed} & Sent but unreleased payload \\
+\(M\) & \texttt{budget} & Aggregate authorization bound \\
+\(W_{\min}\) & \texttt{W\_min} & Minimum target \\
+\(W_{\max}\) & \texttt{W\_max} & Maximum target \\
+\(T_{\mathrm{idle}}\) & \texttt{T\_idle} & Idle-reset interval \\
+\bottomrule
+\end{tabular}
+\end{singlespace}
+\end{table}
 
 The connection has its own aggregate limit \(L_\Sigma\). Its receive-credit
 budget \(M\) is enforced by
@@ -260,9 +305,8 @@ no payload credit. This rule is identical across the compared policies.
 The reference parameters are \(W_{\min}=64\)~KiB,
 \(W_{\max}=1\)~MiB, and \(M=2\)~MiB. Three streams at their maximum
 targets can therefore request 3~MiB against 2~MiB of aggregate capacity.
-An otherwise identical configuration with \(M=4\)~MiB will test the effect
-of additional headroom. Connection-blocked events will establish whether
-the offered workload actually exhausts aggregate credit.
+The larger-budget control uses \(M=4\)~MiB with other settings unchanged.
+Connection-blocked events identify exhaustion of aggregate credit.
 
 Credit renewal uses the released offset snapped down to a DATA quantum,
 \(b_i=Q\lfloor C_i/Q\rfloor\). When
@@ -273,7 +317,7 @@ adopted at the previous renewal evaluation. At connection level, when
 \(L_\Sigma-C_\Sigma<M/2\), the receiver advertises
 \(L_\Sigma'=C_\Sigma+M\).
 
-\subsection{Demand and slow-consumer signals}
+\subsection{Demand and Slow-Consumer Signals}
 
 When a stream has queued DATA and zero effective credit, its sender emits
 \texttt{STREAM\_BLOCKED}, carrying the stream identifier and current stream
@@ -286,19 +330,25 @@ The receiver tracks the arrival time of its oldest unreleased byte and the
 start and completion of each local socket write. These provide queue age
 and write-stall duration. Successful local writes advance \(C_i\), so a
 slow consumer is an application whose reading eventually limits acceptance
-by that socket. Socket-buffer sizes will be fixed and recorded, and release
-will be measured from \(C_i\).
+by that socket. Both endpoint commands expose \texttt{-socket-buffer} for
+the local application socket's send and receive buffers. The harness default
+requests 64~KiB independently of the protocol window sizes. This is a testbed
+setting, not a value derived by the flow-control algorithm. Socket setup
+propagates errors and records requested and effective send/receive buffer
+sizes. Release accounting advances from \(C_i\).
+
+SRTT comes from the tunnel's own PING/PONG control loop and uses EWMA
+smoothing; it is not read from TCP\_INFO.
 
 \section{Receive-Credit Policies}
 
-The core comparison will use four receive-credit policies while keeping the
-transport, stream scheduling, shared-budget size, and application workload
-unchanged.
+Four receive-credit policies share the same transport, stream scheduler,
+and flow-control interface.
 
 \textbf{Static-small.}
 Each stream uses a fixed 64~KiB receive-window target. This policy limits the
 outstanding authorization of one stream, but it may
-restrict the throughput of a fast stream when the bandwidth-delay product is
+restrict the goodput of a fast stream when the bandwidth-delay product is
 larger than the configured window.
 
 \textbf{Static-large.}
@@ -350,8 +400,9 @@ updates, and local-write completion.
 The controller uses growth factor \(g=2\), shrink factor \(s=1/2\), and
 \(N_{\mathrm{fast}}=2\) consecutive fast epochs before growth.
 
-\begin{minipage}{\linewidth}
-\begin{lstlisting}[basicstyle=\ttfamily\small, frame=single, breaklines=true]
+\begin{singlespace}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize, frame=single, breaklines=true]
 on buffer observation (after consumption or every 20 ms):
     T_slow = max(2 * SRTT, 100 ms)
     slow =
@@ -391,14 +442,25 @@ on stream-credit renewal becoming due:
         fast_epochs = 0
 \end{lstlisting}
 \end{minipage}
+\end{singlespace}
 
 The buffer-observation handler returns to the receiver, which separately
 checks whether credit renewal is due. A shrink resets the fast-epoch counter.
 When the consumer becomes fast again, the same demand, occupancy, and timing
 conditions govern regrowth; two consecutive fast epochs double the target.
 The interval is measured from the last advertised stream-limit increase.
-Direction changes, oscillation amplitude, and idle resets will be assessed
-from target trajectories in slow-consumer and bursty workloads.
+Target-change events record the previous target, new target, timestamp, and
+reason, supporting reconstruction of direction changes and idle resets.
+
+Regrowth from \(W_{\min}\) to \(W_{\max}\) requires
+\[
+n=\left\lceil\log_g\frac{W_{\max}}{W_{\min}}\right\rceil=4,
+\qquad N_{\mathrm{epochs}}=nN_{\mathrm{fast}}=8
+\]
+successful fast epochs. If their durations are \(\delta_1,\ldots,\delta_8\),
+the corresponding recovery time is \(\sum_{j=1}^{8}\delta_j\).
+Demand, occupancy, and timing gates determine whether an epoch qualifies;
+eight epochs do not imply an unconditional eight-RTT recovery guarantee.
 
 \section{Analytical Bound on Credit Reclamation}
 
@@ -506,7 +568,7 @@ T_{\mathrm{reclaim}}
 \]
 
 This expression describes an idealized continuous-release case.
-In the proposed mechanism, credit updates are
+In this mechanism, credit updates are
 threshold-triggered and quantized, while consecutive reductions
 may occur before earlier authorization has been consumed.
 Therefore, the outstanding commitment \(E_0\), rather than
@@ -530,13 +592,62 @@ competing operations. The bound therefore provides a condition
 for potential benefit, but does not establish a particular
 reduction in completion time or latency.
 
+\subsection{Occupied Aggregate Credit and a Rate Ceiling}
+
+Define sent but unreleased payload as \(X_i=S_i-C_i\). The decomposition
+\[
+E_i=(L_i-S_i)+X_i
+\]
+separates unused stream permission from payload that already occupies
+aggregate allowance. For two streams A and B without lifecycle changes, the
+sender and receiver limits give the exact relation
+\[
+X_A+X_B=S_\Sigma-C_\Sigma
+\le L_\Sigma-C_\Sigma\le M,
+\qquad X_B\le M-X_A.
+\]
+With additional streams, their occupied allowance must also be subtracted.
+
+A rate interpretation requires a feedback model. In an idealized steady
+credit-limited model with feedback interval \(\tau\), stable occupancy
+\(X_A\), link payload capacity \(b\), and competitor window \(W_B\), the
+model ceiling is
+\[
+\widehat g_B(X_A)=
+\min\left(b,\frac{W_B}{\tau},\frac{M-X_A}{\tau}\right).
+\]
+If A's occupied allowance falls by \(x\ge0\), then
+\[
+0\le\widehat g_B(X_A-x)-\widehat g_B(X_A)\le\frac{x}{\tau}.
+\]
+This compares ceilings, not measured rate differences. Equating \(x\) with
+authorization reclamation \(\mathcal R(t)\) additionally requires that the
+change is in occupied payload rather than unused permission. Interpreting
+the ceiling difference as a realized gain also requires saturation of the
+credit constraint and unchanged competing bottlenecks.
+
+For example, with \(M=2\)~MiB, \(X_A=1\)~MiB, and \(\tau=80\)~ms,
+the aggregate-credit term is approximately 104.9~Mbit/s. A 50~Mbit/s path is
+already below that ceiling. Reducing \(X_A\) to 64~KiB raises the credit
+term to approximately 203.2~Mbit/s but leaves the path-capacity ceiling
+unchanged. These reference parameters therefore illustrate why reclamation
+alone does not establish a goodput or latency gain.
+
 \section{Fast-to-Slow Transition Experiment}
 
-The primary experiment will explicitly test the case in which a stream first behaves as a fast consumer, grows to a large receive-window target, and then becomes slow.
+The controlled fast-to-slow workload contains a stream that initially reads
+freely and then switches to paced reading after a configured interval.
 
-Two or more streams will share the same receive-credit budget. Stream A will initially consume data quickly so that both the growth-only and adaptive policies have an opportunity to increase its receive-window target. At a predefined time \(t_s\), the application-side consumption rate of Stream A will be reduced. Stream B will remain a continuously fast stream.
+Streams A and B share one directional receive-credit budget. Before the
+configured transition time \(t_s\), A consumes data without intentional delay;
+afterwards it uses bounded reads separated by pauses. B remains a fast
+consumer. Initial target growth and continued offered traffic are setup
+conditions, distinct from the effect of backoff.
 
-The experiment will compare how the growth-only and adaptive policies behave after \(t_s\). The main observation will be whether the adaptive policy stops granting new credit to Stream A soon enough to make more of the shared budget available to Stream B, without reducing the throughput of Stream B.
+The comparison separates A's target trajectory, authorization commitment,
+and occupied allowance from competing goodput and SSH command latency.
+The question is whether reduced replenishment changes useful service during
+contention, rather than merely lowering A's target.
 
 The analytical reclamation bound provides a basis for selecting
 the consumption rates used in the evaluation. Let \(T\) denote
@@ -573,21 +684,27 @@ before competing operations complete. Whether this is enough
 to satisfy the latency threshold in H2 remains an empirical
 question rather than a consequence of the bound alone.
 
-The same workload will be executed under all compared policies.
+Policy comparisons use identical workload inputs.
 
 \section{Evaluation Plan}
 
-The evaluation will use a controlled testbed. RTT will vary while the
-application workload remains unchanged. Workloads will include long-running
-fast streams, controlled slow consumers, and short competing operations.
+The harness provides a controlled Linux testbed with network namespaces,
+delay and bandwidth shaping, and independently configured application
+workloads. The committed profiles specify WAN at 80~ms RTT and 50~Mbit/s,
+and LAN at 4~ms RTT without bandwidth shaping. Workload kinds include bulk
+transfers, controlled slow consumers, and short competing operations.
 
 Table~\ref{tab:experiments} summarizes the workloads and controls. The four
-policies will be compared under the same workload and network configuration;
-the stalled-receiver mechanism check will focus on growth-only and adaptive.
-Payloads intended to compete for one budget will arrive at the same receiver.
+policies share workload and network inputs; the stalled-receiver mechanism
+check isolates growth-only and adaptive. Payloads intended to compete for one
+budget arrive at the same receiver, the agent in the download direction.
 
 \begin{table}[!htbp]
+\caption{Experiments, Controls, and Their Evaluation Objectives}
+\label{tab:experiments}
 \centering
+\begin{singlespace}
+\small
 \renewcommand{\arraystretch}{1.1}
 \begin{tabular}{@{}p{0.22\linewidth}p{0.43\linewidth}p{0.29\linewidth}@{}}
 \toprule
@@ -598,7 +715,7 @@ Payloads intended to compete for one budget will arrive at the same receiver.
 \raggedright
 Compare resource use and interference with bulk download, a controlled slow
 download, and a persistent SSH session. &
-\raggedright \(\int E_i\,dt\), bulk goodput, SSH P50/P95, blocked time. \tabularnewline
+\raggedright \(\int E_i\,dt\), bulk goodput, SSH tails, blocked time. \tabularnewline
 \addlinespace
 \raggedright Fast and slow streams &
 \raggedright
@@ -651,23 +768,20 @@ the reference settings. &
 \raggedright Integrated commitment and fast-stream goodput. \tabularnewline
 \bottomrule
 \end{tabular}
-\caption{Experiments, controls and their evaluation objectives.}
-\label{tab:experiments}
+\end{singlespace}
 \end{table}
 
-The workload generator will create three types of logical-stream behavior.
-Long-running fast streams will continuously transmit data while the
-receiving application consumes it without intentional delay. Controlled
-slow-consumer streams will receive continuously but will limit their
-application-side consumption rate to a configured value. Short competing
-operations will transfer a fixed amount of data and terminate, allowing
-their completion time to be measured while they compete with long-running
-streams.
+The workload driver supports continuously consuming bulk streams, paced
+slow-download streams, short requests, and persistent OpenSSH command
+sessions. Workload records contain application bytes and operation durations;
+the tunnel's event log contains credit and queue state. Socket acceptance
+\(C_i\) and application goodput are separate quantities.
 
-Each configuration will be repeated under the same parameters.
+The main-comparison protocol specifies 20 paired repetitions per
+configuration with the same workload seed and varied policy order.
 
 \begin{samepage}
-The principal independent variables will be:
+The principal independent variables are:
 
 \begin{itemize}[noitemsep, topsep=0pt]
     \item flow-control policy;
@@ -678,47 +792,92 @@ The principal independent variables will be:
 \end{itemize}
 \end{samepage}
 
-The principal metrics will be completion time for short operations, P50 and P95 latency, throughput of streams that remain fast, time spent blocked by flow control, and utilization and distribution of the shared receive-credit budget.
+The analyzer calculates operation P50, P95, P99 and maximum duration,
+application goodput, time blocked by flow control, and the distribution and
+time integral of receive-credit commitment. Failed and deadline-censored
+operations do not enter completion-time distributions.
 
-The most important comparison will be adaptive versus growth-only. The two static policies will be retained as reference points for the small-window and large-window extremes.
+The principal comparison is adaptive versus growth-only. The two static
+policies provide reference points for the small-window and large-window
+extremes.
 
-Calibration will use one bulk stream with static-small and static-large to
-check goodput against the credit-renewal model and shaped link capacity.
-Policy comparisons will use paired repetitions with varied policy order and
-a fresh measured tunnel after a separate warm-up. Analysis will report paired
-differences and confidence intervals. Sensitivity comparisons will vary one
-parameter at a time and identify settings that affect both growth and backoff.
+The calibration workload contains one bulk stream with static-small and
+static-large. Its reference rate is the credit-renewal model capped by shaped
+link capacity. The harness separates warm-up and measured tunnels, retains
+invalid attempts, and fingerprints its inputs. Paired analysis provides
+differences, ratios, and bootstrap confidence intervals. The sensitivity
+interface exposes minimum window, slow-consumption thresholds, and growth
+gate; the current RTT factor influences both growth and backoff.
 
+\newpage
 \section{Hypotheses}
 
-The following hypotheses define the planned evaluation.
+The following hypotheses define the evaluation criteria.
 
 \textbf{H1.} After a fast stream transitions to slow consumption, the adaptive policy reduces the receive-credit commitment of that stream relative to growth-only.
 
 \textbf{H2.} Under shared-budget contention, adaptive backoff reduces the P95 completion time of competing streams by at least 15\% relative to growth-only.
 
-\textbf{H3.} The throughput of streams that remain fast under the adaptive policy remains within 5\% of growth-only.
+\textbf{H3.} The goodput of streams that remain fast under the adaptive policy remains within 5\% of growth-only.
 
 \textbf{H4.} When there is no slow-consumer transition or no meaningful shared-budget contention, adaptive and growth-only have similar application-level performance.
 
-These hypotheses define explicit pass/fail conditions where quantitative thresholds are appropriate, while still allowing a negative result if the backoff mechanism does not provide a measurable benefit.
-
 \section{Implementation Base and Scope}
 
-The experimental system will be implemented in Go as a multiplexed TCP tunnel with a local SOCKS5 agent, logical streams carried over one TLS/TCP connection, receiver-controlled per-stream flow control, and a fixed shared receive-credit budget.
+The system is implemented in Go as a multiplexed TCP tunnel with a local
+SOCKS5 agent, logical streams carried over one TLS/TCP connection,
+receiver-controlled per-stream flow control, and a fixed shared
+receive-credit budget.
 
-Growth-only and adaptive will share one receive-window engine, guided by the
-autotuning mechanisms reviewed above. Feature switches will select sustained
+Growth-only and adaptive share one receive-window engine, guided by the
+autotuning mechanisms reviewed above. Internal feature switches select sustained
 backoff and idle reset so that their growth path remains identical.
+The implementation provides four receive-credit policies, timestamped target
+events, workload records, and offline analysis. Transport and scheduling
+behavior are the same across all policies. Receiver and sender controllers
+expose invariant checks; DATA processing enforces stream and connection
+limits. Both endpoints check invariants on status ticks and stop the tunnel
+on a failed check or status write. The harness rejects recorded invariant
+failures from either endpoint.
 
-The implementation will provide the four receive-credit policies and
-instrumentation for the evaluation. Transport and scheduling behavior will
-remain the same across all policies.
+\newpage
+\section{Execution and Writing Plan}
 
-\bibliographystyle{unsrt}
-\begingroup
-\small
-\bibliography{references}
-\endgroup
+The work plan fixes implementation, evaluation, and writing milestones:
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+    \item \textbf{November 10: implementation and protocol freeze.}
+    Retain invariant failure evidence and socket-buffer metadata. Complete
+    sender-offset logging and expose independent
+    backoff/idle-reset combinations. Freeze hypothesis metrics, comparison
+    intervals, validity gates, seeds, and input versions.
+
+    \item \textbf{November 24: calibration and mechanism pilot.}
+    Check one-stream credit renewal and shaped capacity. Fix one RTT,
+    observation interval, and reference excess for \(\rho=0\),
+    \(0<\rho<1\), and \(\rho\ge1\). Verify prior growth, continued demand,
+    and required contention. Use a fast--slow--fast transition for regrowth
+    time and application cost.
+
+    \item \textbf{December 8 and mid-December: proposal draft and final text.}
+    Complete the domain description, related-work comparison, notation,
+    analytical assumptions, and reproducible protocol.
+
+    \item \textbf{January--March 2027: controlled policy comparison.}
+    Use a separate campaign output root and paired comparisons for mixed,
+    homogeneous, LAN, larger-budget, idle, bursty, and three-regime workloads.
+    Add backoff/idle-reset ablations and one simple allocation baseline.
+    Vary sensitivity parameters individually, with separate growth and
+    backoff RTT factors.
+
+    \item \textbf{April--May 2027: analysis and thesis synthesis.}
+    Generate tables and LaTeX plots from numerical exports and recorded
+    commands. Report resource efficiency, goodput, and latency together.
+    Assess fixed hypothesis criteria with confidence intervals, retaining
+    unfavorable and inconclusive outcomes. Complete the thesis and defense
+    with analytical limits and reproduction instructions.
+\end{enumerate}
+
+\printbibliography
 
 \end{document}

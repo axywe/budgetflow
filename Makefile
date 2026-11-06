@@ -15,7 +15,7 @@ lab-build:
 
 latex:
 	mkdir -p docs/tex/build
-	"$(TECTONIC)" --untrusted --keep-logs --outdir docs/tex/build docs/tex/main.tex
+	PATH="$(CURDIR)/docs/tex/build/tools:$$PATH" "$(TECTONIC)" --untrusted --keep-logs --outdir docs/tex/build docs/tex/main.tex
 
 test:
 	$(GO) test ./...

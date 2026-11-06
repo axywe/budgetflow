@@ -2,13 +2,68 @@ package experiment
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/clawud/budgetflow/internal/analysis"
 )
+
+func TestCheckRunRetainsInvariantFailuresInBothReports(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"scenario.json": `{"name":"pilot","duration":"10s","tasks":[` +
+			`{"name":"bulk","kind":"bulk","start":"0s","target":"target:80","bytes":"512MiB"}]}`,
+		"records.jsonl": `{"time_ns":10000000000,"task":"bulk","kind":"bulk",` +
+			`"duration_us":10000000,"bytes":50000000,"censored":true}` + "\n",
+		"agent.jsonl":   `{"event":"connection_blocked","role":"agent"}` + "\n",
+		"gateway.jsonl": "",
+		"cpu.jsonl":     `{"time_ns":1,"busy_percent":45}` + "\n",
+		"agent-status.jsonl": `{"invariant_violation":"receiver accounting"}` + "\n" +
+			`{"counters":{"tx_data_bytes":20}}` + "\n",
+		"gateway-status.jsonl": `{"counters":{}}` + "\n",
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lab := Lab{Config: LabConfig{
+		ScenarioPath: filepath.Join(dir, "scenario.json"), MemoryBudgetBytes: 2 << 20,
+		GoodputTask: "bulk", RequireContention: map[string]bool{"adaptive": true},
+	}}
+	report, err := lab.checkRun(Run{Dir: dir, Policy: "adaptive"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Valid || !report.RuntimeStatusChecked || len(report.Issues) != 1 ||
+		report.Issues[0].Code != "runtime_invariant_violation" {
+		t.Fatalf("runcheck = %+v", report)
+	}
+	var metrics analysis.RunMetrics
+	data, err := os.ReadFile(filepath.Join(dir, "analysis.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &metrics); err != nil {
+		t.Fatal(err)
+	}
+	if !metrics.RuntimeStatusChecked || len(metrics.StatusIssues) != 1 ||
+		metrics.StatusIssues[0].Code != "runtime_invariant_violation" || metrics.Control.DataBytes != 20 {
+		t.Fatalf("analysis lost runtime failure or final counters: %+v", metrics)
+	}
+	data, err = os.ReadFile(filepath.Join(dir, "runcheck.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &report); err != nil || report.Valid {
+		t.Fatalf("persisted runcheck = %+v, %v", report, err)
+	}
+}
 
 func TestNamespaceCommandDropsPrivilegesForOrdinaryProcesses(t *testing.T) {
 	spec, err := NamespaceCommand("ns-agent", "lab-user", "/repo/bin/agent", "-policy", "adaptive")

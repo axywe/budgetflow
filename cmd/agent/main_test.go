@@ -156,7 +156,7 @@ func TestListenerFixesTheBufferOfAcceptedConnections(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
-	wrapped := listener{Listener: base, bufferSize: 32 << 10}
+	wrapped := listener{Listener: base, bufferSize: 32 << 10, logger: discardLogger()}
 
 	accepted := make(chan net.Conn, 1)
 	errs := make(chan error, 1)
