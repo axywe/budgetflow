@@ -15,6 +15,7 @@ set -euo pipefail
 usage() {
     echo "usage: $0 apply <interface> <profile.json>" >&2
     echo "       $0 clear <interface>" >&2
+    echo "       $0 stats <interface>" >&2
     exit 2
 }
 
@@ -30,6 +31,9 @@ iface="${2:-}"
 [ -n "$action" ] && [ -n "$iface" ] || usage
 
 case "$action" in
+stats)
+    tc -s qdisc show dev "$iface"
+    ;;
 clear)
     tc qdisc del dev "$iface" root 2>/dev/null || true
     echo "cleared shaping on $iface"
@@ -43,12 +47,15 @@ apply)
     bandwidth_mbit=$(json_field "$profile" bandwidth_mbit)
     loss_percent=$(json_field "$profile" loss_percent)
     queue_packets=$(json_field "$profile" queue_packets)
+    queue_ms=$(json_field "$profile" queue_ms)
 
     # netem delay is one way: half of the configured round trip time.
     delay_ms=$(awk -v rtt="${rtt_ms:-0}" 'BEGIN { printf "%.3f", rtt / 2 }')
     jitter_ms=${jitter_ms:-0}
     loss_percent=${loss_percent:-0}
     queue_packets=${queue_packets:-1000}
+    # tbf latency bounds the bottleneck queue: limit = rate * latency + burst.
+    queue_ms=${queue_ms:-400}
 
     tc qdisc del dev "$iface" root 2>/dev/null || true
     tc qdisc add dev "$iface" root handle 1: netem \
@@ -60,10 +67,10 @@ apply)
         tc qdisc add dev "$iface" parent 1: handle 2: tbf \
             rate "${bandwidth_mbit}mbit" \
             burst 32kbit \
-            latency 400ms
+            latency "${queue_ms}ms"
     fi
 
-    echo "applied $(basename "$profile") to $iface: rtt=${rtt_ms}ms bandwidth=${bandwidth_mbit}mbit loss=${loss_percent}%"
+    echo "applied $(basename "$profile") to $iface: rtt=${rtt_ms}ms bandwidth=${bandwidth_mbit}mbit loss=${loss_percent}% queue=${queue_ms}ms"
     tc -s qdisc show dev "$iface"
     ;;
 *)

@@ -159,6 +159,28 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 
 	setup := filepath.Join(cfg.RepoRoot, "experiments", "netns", "setup.sh")
 	netem := filepath.Join(cfg.RepoRoot, "experiments", "scripts", "netem.sh")
+	// Bottleneck counters (sent, dropped, overlimits, backlog) are cumulative
+	// since the qdisc was applied and include warm-up, so they are read just
+	// before and just after the measured workload; the difference is the
+	// measured phase.
+	readBottleneck := func(phase string) error {
+		for _, shape := range []struct {
+			namespace string
+			iface     string
+		}{
+			{agentNamespace, "veth-agent"},
+			{gatewayNamespace, "veth-gw"},
+		} {
+			spec, err := NamespaceRootCommand(shape.namespace, netem, "stats", shape.iface)
+			if err != nil {
+				return err
+			}
+			if err := executor.Run(ctx, loggedCommand(run.Dir, "qdisc-"+phase+"-"+shape.namespace, spec)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	if err := executor.Run(ctx, loggedCommand(run.Dir, "namespace-down-before",
 		CommandSpec{Name: "sudo", Args: []string{"-n", setup, "down"}, Dir: cfg.RepoRoot})); err != nil {
 		return analysis.Report{}, err
@@ -271,6 +293,9 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 		return analysis.Report{}, err
 	}
 
+	if err := readBottleneck("before"); err != nil {
+		return analysis.Report{}, err
+	}
 	sampleCtx, cancelSamplers := context.WithCancel(ctx)
 	cpuDone := make(chan error, 1)
 	rssDone := make(chan error, 1)
@@ -283,6 +308,7 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 	workloadErr := l.runWorkload(ctx, executor, run, assets, cfg.ScenarioPath,
 		filepath.Join(run.Dir, "records.jsonl"), "workload")
 	cancelSamplers()
+	bottleneckErr := readBottleneck("after")
 	cpuErr := <-cpuDone
 	rssErr := <-rssDone
 	if err := waitContext(ctx, cfg.SettleDuration); err != nil {
@@ -301,6 +327,9 @@ func (l *Lab) runAttempt(ctx context.Context, run Run) (analysis.Report, error) 
 	namespacesUp = false
 	if cpuErr != nil {
 		return analysis.Report{}, fmt.Errorf("experiment: CPU sampling: %w", cpuErr)
+	}
+	if bottleneckErr != nil {
+		return analysis.Report{}, fmt.Errorf("experiment: bottleneck counters: %w", bottleneckErr)
 	}
 	if rssErr != nil {
 		return analysis.Report{}, fmt.Errorf("experiment: RSS sampling: %w", rssErr)

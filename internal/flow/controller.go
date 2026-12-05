@@ -228,6 +228,11 @@ type Receiver struct {
 	receivedTotal uint64 // R_sigma
 	consumedTotal uint64 // C_sigma
 	maxData       uint64 // L_sigma
+
+	// connBlocked records a CONNECTION_BLOCKED report at the current limit;
+	// consumedAtGrant is C_sigma when the last connection grant was issued.
+	connBlocked     bool
+	consumedAtGrant uint64
 }
 
 // NewReceiver builds a receiver. The connection limit starts at the full
@@ -456,6 +461,11 @@ func (r *Receiver) OnPeerBlocked(id uint32, limit uint64) []Grant {
 func (r *Receiver) OnConnectionBlocked(limit uint64) []Grant {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	// A report for an older limit is stale: the peer will receive the newer
+	// limit without further action.
+	if limit == r.maxData {
+		r.connBlocked = true
+	}
 	r.events.Record(telemetry.Event{
 		Event:  telemetry.EventConnectionBlocked,
 		Limit:  limit,
@@ -560,15 +570,25 @@ func (r *Receiver) evaluateLocked(s *ReceiveFlowState, now time.Time) []Grant {
 func (r *Receiver) connectionGrantLocked() (Grant, bool) {
 	committed := r.maxData - r.consumedTotal
 	threshold := uint64(float64(r.cfg.MemoryBudget) * r.cfg.UpdateThreshold)
+	reason := telemetry.ReasonThreshold
 	if committed >= threshold {
-		return Grant{}, false
+		// A blocked peer is answered once a quantum has been released since the
+		// previous grant. Without this, payload buffered by slow streams can hold
+		// L_sigma - C_sigma at the threshold and stall every stream until a slow
+		// reader releases data (DEFECTS.md section 1.3).
+		if !r.connBlocked || r.consumedTotal-r.consumedAtGrant < r.cfg.CreditQuantum {
+			return Grant{}, false
+		}
+		reason = telemetry.ReasonConnectionBlocked
 	}
 	r.maxData = r.consumedTotal + r.cfg.MemoryBudget
+	r.connBlocked = false
+	r.consumedAtGrant = r.consumedTotal
 	r.events.Record(telemetry.Event{
 		Event:  telemetry.EventWindowUpdate,
 		Limit:  r.maxData,
 		Budget: r.maxData - r.consumedTotal,
-		Reason: telemetry.ReasonThreshold,
+		Reason: reason,
 	})
 	return Grant{StreamID: 0, MaxOffset: r.maxData}, true
 }

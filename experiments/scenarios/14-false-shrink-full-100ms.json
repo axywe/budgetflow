@@ -1,0 +1,30 @@
+{
+  "name": "false-shrink-full-100ms",
+  "purpose": "E9 full regrowth for the wan-100 profile (100 ms RTT): one 900 ms reader pause, 4.5 times T_slow = max(2 RTT, 100 ms), so adaptive halves the expected 1 MiB target down to W_min; the regrowth from W_min after the pause is the measured cost; the pause is armed for P/2 after 20 s so that a read in that window starts it even when reads wait for credit",
+  "seed": 14,
+  "duration": "40s",
+  "tasks": [
+    {
+      "name": "fast",
+      "kind": "slow-download",
+      "start": "0s",
+      "target": "127.0.0.1:9080",
+      "bytes": "512MiB",
+      "read_chunk": "16KiB",
+      "read_phases": [
+        {
+          "after": "0s",
+          "delay": "0s"
+        },
+        {
+          "after": "20s",
+          "delay": "900ms"
+        },
+        {
+          "after": "20450ms",
+          "delay": "0s"
+        }
+      ]
+    }
+  ]
+}

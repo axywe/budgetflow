@@ -33,3 +33,6 @@ coverage.*
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Publisher and author copies of cited papers; not redistributable
+/docs/related-work/

@@ -71,6 +71,24 @@ func TestBatchCriteriaRequireBaselineContentionAndHeadroom(t *testing.T) {
 	}
 }
 
+func TestBatchCriteriaFollowCreditRenewalAtLongRTT(t *testing.T) {
+	profile := experiment.NetworkProfile{Name: "wan-200", RTTMillis: 200, BandwidthMbit: 50}
+	cfg := criteriaFor("batch", profile, 64<<10, 1<<20, 16<<10)
+	// One 528 KiB grant per 200 ms is 21.63 Mbit/s, below the 50 Mbit/s link.
+	want := 0.70 * 528 * 1024 * 8 / 0.2 / 1e6
+	if got := cfg.MinGoodputMbps["static-large"]; got < want-1e-9 || got > want+1e-9 {
+		t.Fatalf("static-large floor = %f, want %f", got, want)
+	}
+	scenario := &workload.Scenario{Tasks: []workload.Task{
+		{Name: "bulk-1", Kind: workload.KindBulk}, {Name: "bulk-2", Kind: workload.KindBulk},
+		{Name: "bulk-3", Kind: workload.KindBulk}, {Name: "bulk-4", Kind: workload.KindBulk},
+	}}
+	applyScenarioCriteria(&cfg, scenario, 1<<20, 2<<20)
+	if got := cfg.MinGoodputMbps["static-large"]; got != 8.75 {
+		t.Fatalf("four bulk streams floor = %f, want the link share 8.75", got)
+	}
+}
+
 func TestBatchCriteriaDropContentionOnAnUnshapedProfile(t *testing.T) {
 	profile := experiment.NetworkProfile{Name: "lan", RTTMillis: 4}
 	cfg := criteriaFor("batch", profile, 64<<10, 1<<20, 16<<10)

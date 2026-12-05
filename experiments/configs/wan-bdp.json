@@ -1,0 +1,11 @@
+{
+  "name": "wan-bdp",
+  "purpose": "Bottleneck-buffer control for E3: the reference WAN profile with the tbf queue limited to one bandwidth-delay product (80 ms at 50 Mbit/s, about 500 KB) instead of 400 ms.",
+  "rtt_ms": 80,
+  "rtt_jitter_ms": 0,
+  "bandwidth_mbit": 50,
+  "loss_percent": 0,
+  "queue_packets": 1000,
+  "queue_ms": 80,
+  "notes": "Unlike the reference profile, the bottleneck can drop packets of the carrier TCP connection when queued payload exceeds about one BDP; any such loss stalls every logical stream."
+}

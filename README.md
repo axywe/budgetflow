@@ -5,12 +5,14 @@ Multiplexed TCP Tunnel**
 
 A multiplexed TCP tunnel in Go with two level receive flow control, a hard
 authorization budget over receive credit and four interchangeable window
-policies, built to answer one question experimentally:
+policies, built to study one problem:
 
-> To what extent can prospective per stream receive-credit backoff improve
-> resource efficiency over growth-only autotuning when heterogeneous logical
-> streams share a hard aggregate authorization budget under monotone,
-> non-revocable absolute credit limits?
+> How should a receiver size per-stream receive targets under a fixed shared
+> budget when consumption rates change over time and granted credit cannot be
+> revoked?
+
+The formal statement and research questions RQ1–RQ3 are in
+[docs/PROPOSAL.md](docs/PROPOSAL.md) §4.
 
 Adaptive credit allocation and receive-window autotuning are established prior
 art. This study concerns backoff after a stream has grown and then becomes a
@@ -25,7 +27,7 @@ is `growth-only`; see
 | [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken, and the boundary of what the evidence covers |
 | [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
 | [docs/BIBLIOGRAPHY.md](docs/BIBLIOGRAPHY.md) | the sources behind every literature claim, and how far each is verified |
-| [docs/tex/main.tex](docs/tex/main.tex) | APA 7 student-paper proposal; `make latex` builds `docs/tex/build/main.pdf` (Tectonic and compatible Biber required; see [AGENTS.md](AGENTS.md)) |
+| [docs/tex/main.tex](docs/tex/main.tex) | thesis proposal in IEEE style (`IEEEtran`, one column); `make latex` builds `docs/tex/build/main.pdf` (Tectonic and compatible Biber required; see [AGENTS.md](AGENTS.md)) |
 | [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
 | [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
 | [experiments/analysis/README.md](experiments/analysis/README.md) | event log schema and the metrics derived from it |

@@ -17,7 +17,10 @@ type NetworkProfile struct {
 	BandwidthMbit float64 `json:"bandwidth_mbit"`
 	LossPercent   float64 `json:"loss_percent"`
 	QueuePackets  int     `json:"queue_packets"`
-	Notes         string  `json:"notes,omitempty"`
+	// QueueMillis is the tbf latency, the longest time a packet may wait at
+	// the shaped bottleneck. Zero selects the historical 400 ms.
+	QueueMillis float64 `json:"queue_ms,omitempty"`
+	Notes       string  `json:"notes,omitempty"`
 }
 
 // ParseProfile decodes one network profile and rejects unknown fields.
@@ -37,7 +40,7 @@ func ParseProfile(r io.Reader) (NetworkProfile, error) {
 	}
 	if !safeName(profile.Name) || profile.RTTMillis <= 0 || profile.JitterMillis < 0 ||
 		profile.BandwidthMbit < 0 || profile.LossPercent < 0 || profile.LossPercent > 100 ||
-		profile.QueuePackets <= 0 {
+		profile.QueuePackets <= 0 || profile.QueueMillis < 0 {
 		return NetworkProfile{}, errors.New("experiment: unusable network profile")
 	}
 	return profile, nil

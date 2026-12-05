@@ -1,0 +1,30 @@
+{
+  "name": "false-shrink-20ms",
+  "purpose": "E9 false-shrink recovery for the wan-20 profile (20 ms RTT): one 150 ms reader pause, 1.5 times T_slow = max(2 RTT, 100 ms), so adaptive halves the grown target once; the regrowth after the pause is the measured cost; the pause is armed for P/2 after 20 s so that a read in that window starts it even when reads wait for credit",
+  "seed": 13,
+  "duration": "40s",
+  "tasks": [
+    {
+      "name": "fast",
+      "kind": "slow-download",
+      "start": "0s",
+      "target": "127.0.0.1:9080",
+      "bytes": "512MiB",
+      "read_chunk": "16KiB",
+      "read_phases": [
+        {
+          "after": "0s",
+          "delay": "0s"
+        },
+        {
+          "after": "20s",
+          "delay": "150ms"
+        },
+        {
+          "after": "20075ms",
+          "delay": "0s"
+        }
+      ]
+    }
+  ]
+}

@@ -279,6 +279,71 @@ func TestConnectionBlockedIsAnsweredOnlyWhenAnUpdateIsDue(t *testing.T) {
 	}
 }
 
+// A slow stream holding exactly half the budget keeps L_sigma - C_sigma at the
+// threshold after every other stream has drained. A blocked peer must still be
+// answered from the fast releases instead of waiting for the slow stream.
+func TestSlowStreamAtHalfBudgetDoesNotStallTheConnection(t *testing.T) {
+	cfg := testConfig()
+	cfg.MemoryBudget = 64 << 10
+	cfg.MinWindow = 16 << 10
+	cfg.MaxWindow = 32 << 10
+	cfg.CreditQuantum = 4 << 10
+	r, _ := newReceiver(t, cfg, cfg.MaxWindow)
+	for _, id := range []uint32{1, 3} {
+		if _, err := r.OpenStream(id); err != nil {
+			t.Fatalf("OpenStream(%d): %v", id, err)
+		}
+	}
+	half := cfg.MemoryBudget / 2
+	// Slow stream 1 receives half the budget and never reads it.
+	if err := r.OnData(1, 0, half); err != nil {
+		t.Fatalf("slow OnData: %v", err)
+	}
+	// Fast stream 3 receives the other half and releases all of it.
+	if err := r.OnData(3, 0, half); err != nil {
+		t.Fatalf("fast OnData: %v", err)
+	}
+	var grants []flow.Grant
+	for off := uint64(0); off < half; off += cfg.CreditQuantum {
+		grants = append(grants, r.OnConsumed(3, cfg.CreditQuantum)...)
+	}
+	if _, ok := grantFor(grants, 0); ok {
+		t.Fatalf("a connection grant was issued before the peer blocked: %v", grants)
+	}
+	got, ok := grantFor(r.OnConnectionBlocked(cfg.MemoryBudget), 0)
+	if !ok {
+		t.Fatal("CONNECTION_BLOCKED after the fast releases produced no connection grant")
+	}
+	if got != half+cfg.MemoryBudget {
+		t.Fatalf("connection limit = %d, want C_sigma + M = %d", got, half+cfg.MemoryBudget)
+	}
+	if err := r.CheckInvariants(); err != nil {
+		t.Fatalf("invariants: %v", err)
+	}
+}
+
+// A blocked report for an older limit is stale and must not trigger a grant.
+func TestStaleConnectionBlockedIsIgnored(t *testing.T) {
+	cfg := testConfig()
+	cfg.MemoryBudget = 64 << 10
+	cfg.MinWindow = 16 << 10
+	cfg.MaxWindow = 32 << 10
+	cfg.CreditQuantum = 4 << 10
+	r, _ := newReceiver(t, cfg, cfg.MaxWindow)
+	if _, err := r.OpenStream(1); err != nil {
+		t.Fatalf("OpenStream: %v", err)
+	}
+	if err := r.OnData(1, 0, 8<<10); err != nil {
+		t.Fatalf("OnData: %v", err)
+	}
+	r.OnConsumed(1, 8<<10)
+	if grants := r.OnConnectionBlocked(cfg.MemoryBudget - 1); len(grants) != 0 {
+		if _, ok := grantFor(grants, 0); ok {
+			t.Fatalf("a stale blocked report produced %v", grants)
+		}
+	}
+}
+
 func TestDiscardedDataReturnsConnectionCredit(t *testing.T) {
 	cfg := testConfig()
 	cfg.MemoryBudget = 64 << 10

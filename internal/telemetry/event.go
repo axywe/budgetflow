@@ -33,6 +33,9 @@ const (
 	ReasonIdle            = "idle"
 	ReasonInitial         = "initial"
 	ReasonThreshold       = "threshold"
+	// ReasonConnectionBlocked marks a connection grant issued in answer to
+	// CONNECTION_BLOCKED under the blocked renewal rule.
+	ReasonConnectionBlocked = "connection_blocked"
 )
 
 // Event is one line of the JSON Lines event log. Optional fields are omitted

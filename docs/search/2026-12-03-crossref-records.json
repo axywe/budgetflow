@@ -1,0 +1,3193 @@
+[
+ {
+  "doi": "10.1017/cbo9781107415966.005",
+  "title": "Simultaneous Relay Autotuning of Cascade Controllers",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.2172/1993446",
+  "title": "PID Temperature Controller Autotuning for Skipper-CCDs",
+  "year": 2023,
+  "journal": "PID Temperature Controller Autotuning for Skipper-CCDs",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.009",
+  "title": "Autotuning of PID Controllers for Unstable FOPTD Systems",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/jproc.2018.2870284",
+  "title": "Japanese Autotuning Research: Autotuning Languages and FFT",
+  "year": 2018,
+  "journal": "Proceedings of the IEEE",
+  "type": "journal-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.010",
+  "title": "Autotuning of PID Controllers for Critically Damped SOPTD Systems",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1016/j.sigpro.2025.110124",
+  "title": "Joint design of transmit and receive array window functions via polynomial factorization",
+  "year": 2026,
+  "journal": "Signal Processing",
+  "type": "journal-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/wcnc57260.2024.10571078",
+  "title": "Advancing LoRaWAN Network Efficiency through Dynamic Receive Window Adjustment",
+  "year": 2024,
+  "journal": "2024 IEEE Wireless Communications and Networking Conference (WCNC)",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/b137042",
+  "title": "Autotuning of PID Controllers",
+  "year": 2006,
+  "journal": "",
+  "type": "book",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/icarcv.2010.5707897",
+  "title": "Harmonie excitation based autotuning: Autotuning usable for controlling biomass combustion processes",
+  "year": 2010,
+  "journal": "2010 11th International Conference on Control Automation Robotics &amp; Vision",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/noms69089.2026.11668117",
+  "title": "Assessment of Optimal Receive Window Timings for Data Transmission in LoRaWAN",
+  "year": 2026,
+  "journal": "NOMS 2026-2026 IEEE Network Operations and Management Symposium",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/icsip65915.2025.11171594",
+  "title": "GEO SAR Squint Imaging Based on Variable Receive Window Opening Time",
+  "year": 2025,
+  "journal": "2025 10th International Conference on Signal and Image Processing (ICSIP)",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-1-4471-3636-1_9",
+  "title": "Autotuning for Plantwide Control Systems",
+  "year": 1999,
+  "journal": "Advances in Industrial Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/pccc.2014.7017042",
+  "title": "Shaping HTTP adaptive streams using receive window tuning method in home gateway",
+  "year": 2014,
+  "journal": "2014 IEEE 33rd International Performance Computing and Communications Conference (IPCCC)",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1145/3295816.3295817",
+  "title": "Performance analysis and autotuning setup of the cuFFT library",
+  "year": 2018,
+  "journal": "Proceedings of the 2nd Workshop on AutotuniNg and aDaptivity AppRoaches for Energy efficient HPC Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2004-3209",
+  "title": "Proxy-Assisted TCP Maximum Receive Window Control in Split-TCP Capable GEO Satellite Networks",
+  "year": 2004,
+  "journal": "22nd AIAA International Communications Satellite Systems Conference &amp; Exhibit 2004 (ICSSC)",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.024",
+  "title": "References",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.021",
+  "title": "Nomenclature",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "other",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1145/3152821.3152877",
+  "title": "Autotuning of OpenCL Kernels with Global Optimizations",
+  "year": 2017,
+  "journal": "Proceedings of the 1st Workshop on AutotuniNg and aDaptivity AppRoaches for Energy efficient HPC Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/icrcicn.2018.8718698",
+  "title": "Effect of Mobility and Receive Window on TCP in Device to Device Communication",
+  "year": 2018,
+  "journal": "2018 Fourth International Conference on Research in Computational Intelligence and Communication Networks (ICRCICN)",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1145/3183440.3195045",
+  "title": "Autotuning\n            <i>PostgreSQL</i>",
+  "year": 2018,
+  "journal": "Proceedings of the 40th International Conference on Software Engineering: Companion Proceeedings",
+  "type": "proceedings-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/lcomm.2020.3005996",
+  "title": "On Receive Window Design for UF-OFDM Signals Over Multipath Channels",
+  "year": 2020,
+  "journal": "IEEE Communications Letters",
+  "type": "journal-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-0-387-09766-4_2181",
+  "title": "Software Autotuning",
+  "year": 2011,
+  "journal": "Encyclopedia of Parallel Computing",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.022",
+  "title": "Problems",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "other",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.019",
+  "title": "Appendix B",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "other",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.018",
+  "title": "Appendix A",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "other",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.001",
+  "title": "Preface",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.002",
+  "title": "Introduction",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966",
+  "title": "Relay Autotuning for Identification and Control",
+  "year": 2014,
+  "journal": "",
+  "type": "monograph",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.023",
+  "title": "Suggestive Reading",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.020",
+  "title": "Appendix C",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "other",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-1-4471-5102-9_113-1",
+  "title": "Autotuning",
+  "year": 2014,
+  "journal": "Encyclopedia of Systems and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-1-4471-5058-9_113",
+  "title": "Autotuning",
+  "year": 2015,
+  "journal": "Encyclopedia of Systems and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.017",
+  "title": "Summary and Conclusions",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.2172/1029773",
+  "title": "LDRD final report : autotuning for scalable linear algebra.",
+  "year": 2011,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/9781009552424.018",
+  "title": "Autotuning Monte Carlo",
+  "year": 2026,
+  "journal": "Inverse Theory",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-030-44184-5_113",
+  "title": "Autotuning",
+  "year": 2021,
+  "journal": "Encyclopedia of Systems and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1109/tgcn.2025.3599465",
+  "title": "Optimizing LoRaWAN With Adaptive Receive Window Adjustments Considering Network and Application Requirements",
+  "year": 2026,
+  "journal": "IEEE Transactions on Green Communications and Networking",
+  "type": "journal-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.18576/amis/13s149",
+  "title": "Optimizing Throughput and TCP Receive Window with Node Connection in Distributed Fuzzy Computing with Enhanced Bandwidth for High Speed TCP in WSN",
+  "year": 2019,
+  "journal": "Applied Mathematics &amp; Information Sciences",
+  "type": "journal-article",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9781107415966.014",
+  "title": "Identification of SOPTD Multivariable Systems",
+  "year": 2014,
+  "journal": "Relay Autotuning for Identification and Control",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.1007/978-0-387-09766-4_68",
+  "title": "Autotuning",
+  "year": 2011,
+  "journal": "Encyclopedia of Parallel Computing",
+  "type": "book-chapter",
+  "queries": [
+   "receive window autotuning"
+  ]
+ },
+ {
+  "doi": "10.3390/en15124241",
+  "title": "Enhanced Flow Control for Low Latency in QUIC",
+  "year": 2022,
+  "journal": "Energies",
+  "type": "journal-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/lcn48667.2020.9314796",
+  "title": "Flow Control in the Context of the Multiplexed Transport Protocol QUIC",
+  "year": 2020,
+  "journal": "2020 IEEE 45th Conference on Local Computer Networks (LCN)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9002",
+  "title": "QUIC Loss Detection and Congestion Control",
+  "year": 2021,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3488660.3493801",
+  "title": "Congestion control for real-time media over QUIC",
+  "year": 2021,
+  "journal": "Proceedings of the 2021 Workshop on Evolution, Performance and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.3390/e25020294",
+  "title": "PBQ-Enhanced QUIC: QUIC with Deep Reinforcement Learning Congestion Control Mechanism",
+  "year": 2023,
+  "journal": "Entropy",
+  "type": "journal-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.5220/0015033600004103",
+  "title": "Unveiling Hierarchical Machine Learning UDP–QUIC Intrusion Detection: Protocol-Aware Flow Analysis and a New Cloud-Generated DDoS Dataset",
+  "year": 2026,
+  "journal": "Proceedings of the 23rd International Conference on Security and Cryptography",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.6625185",
+  "title": "Joint TCP/QUIC Control for Integrated Terrestrial–Non-Terrestrial Backhauls: An Experimental Study with MPTCP and MPQUIC",
+  "year": 2026,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.51257/a-v1-te7622",
+  "title": "PEP et SATCOM - Impact du déploiement de QUIC",
+  "year": 2022,
+  "journal": "Réseaux Télécommunications",
+  "type": "journal-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.5122694",
+  "title": "Quic-Sfec: Lower Latency Quic for Resource Dependencies Using Forward Error Correction",
+  "year": 2025,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9369",
+  "title": "QUIC Version 2",
+  "year": 2023,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3517745.3561459",
+  "title": "Understanding speciation in QUIC congestion control",
+  "year": 2022,
+  "journal": "Proceedings of the 22nd ACM Internet Measurement Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3405796.3405826",
+  "title": "Automating QUIC Interoperability Testing",
+  "year": 2020,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3618257.3624811",
+  "title": "Containing the Cambrian Explosion in QUIC Congestion Control",
+  "year": 2023,
+  "journal": "Proceedings of the 2023 ACM on Internet Measurement Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.21203/rs.3.rs-1676730/v1",
+  "title": "Revisiting QUIC attacks: A comprehensive review on QUIC security and a hands-on study",
+  "year": 2022,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.23919/ifipnetworking46909.2019.8999475",
+  "title": "QUIC-FEC: Bringing the benefits of forward erasure correction to QUIC",
+  "year": 2019,
+  "journal": "2019 IFIP Networking Conference (IFIP Networking)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3405796.3405825",
+  "title": "Testing QUIC with packetdrill",
+  "year": 2020,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9287",
+  "title": "Greasing the QUIC Bit",
+  "year": 2022,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc8999",
+  "title": "Version-Independent Properties of QUIC",
+  "year": 2021,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/ucom59132.2023.10257593",
+  "title": "Congestion Control Design of Multicast QUIC Based on Reinforcement Learning",
+  "year": 2023,
+  "journal": "2023 International Conference on Ubiquitous Communication (Ucom)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-658-43988-0_6",
+  "title": "QUIC – UDP-Based Multiplexed and Secure Transport",
+  "year": 2024,
+  "journal": "TCP, UDP und QUIC Internals",
+  "type": "book-chapter",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/icumt67815.2025.11268670",
+  "title": "QUIC Delay Control: an Implementation of Congestion and Delay Control",
+  "year": 2025,
+  "journal": "2025 17th International Congress on Ultra Modern Telecommunications and Control Systems and Workshops (ICUMT)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/iwqos70441.2026.11661091",
+  "title": "ALCHEMY: Reusing Congestion Control Wisdom for Adaptive QUIC Transport",
+  "year": 2026,
+  "journal": "2026 IEEE/ACM International Symposium on Quality of Service (IWQoS)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.55277/researchhub.wctfop2h.1",
+  "title": "Get Instant Help of Quic",
+  "year": 2026,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/ictc58733.2023.10393389",
+  "title": "Adaptive Control of Congestion Window in QUIC",
+  "year": 2023,
+  "journal": "2023 14th International Conference on Information and Communication Technology Convergence (ICTC)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.23919/ifipnetworking.2019.8816838",
+  "title": "QUIC-FEC: Bringing the benefits of Forward Erasure Correction to QUIC",
+  "year": 2019,
+  "journal": "2019 IFIP Networking Conference (IFIP Networking)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/msn53354.2021.00093",
+  "title": "MM-QUIC: Mobility-aware Multipath QUIC for Satellite Networks",
+  "year": 2021,
+  "journal": "2021 17th International Conference on Mobility, Sensing and Networking (MSN)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.2210/pdb9xev/pdb",
+  "title": "Type II alpha-synuclein filament amplified from EV extraction buffer as a blank control for One-Spin RT-QuIC",
+  "year": 2025,
+  "journal": "Worldwide Protein Data Bank",
+  "type": "dataset",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.2172/1512712",
+  "title": "Condensed QUIC-PLUME Theory Guide for QUIC-FST",
+  "year": 2019,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3284850.3322434",
+  "title": "Moving fast at scale",
+  "year": 2018,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3284850.3284856",
+  "title": "Real-time Audio-Visual Media Transport over QUIC",
+  "year": 2018,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.2210/pdb9xet/pdb",
+  "title": "Alpha-synuclein filament amplified from preformed fibrils as a positive control for One-Spin RT-QuIC",
+  "year": 2025,
+  "journal": "Worldwide Protein Data Bank",
+  "type": "dataset",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9001",
+  "title": "Using TLS to Secure QUIC",
+  "year": 2021,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/eurosp68448.2026.00053",
+  "title": "Cross-Host Lateral Movement Attacks Detection with QUIC-Aware Dynamic Information Flow Tracking",
+  "year": 2026,
+  "journal": "2026 IEEE 11th European Symposium on Security and Privacy (EuroS&amp;P)",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1049/cmu2.12154",
+  "title": "Modified QUIC protocol with congestion control for improved network performance",
+  "year": 2021,
+  "journal": "IET Communications",
+  "type": "journal-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3488660.3493806",
+  "title": "Evaluation of QUIC-based MASQUE proxying",
+  "year": 2021,
+  "journal": "Proceedings of the 2021 Workshop on Evolution, Performance and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3284850.3284852",
+  "title": "Observing the Evolution of QUIC Implementations",
+  "year": 2018,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3284850.3284851",
+  "title": "Towards QUIC debuggability",
+  "year": 2018,
+  "journal": "Proceedings of the Workshop on the Evolution, Performance, and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9312",
+  "title": "Manageability of the QUIC Transport Protocol",
+  "year": 2022,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3488660.3493803",
+  "title": "Verifying QUIC implementations using Ivy",
+  "year": 2021,
+  "journal": "Proceedings of the 2021 Workshop on Evolution, Performance and Interoperability of QUIC",
+  "type": "proceedings-article",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.17504/protocols.io.q26g7yzb3gwz/v1",
+  "title": "RT-QuIC alpha-synuclein  v1",
+  "year": 2022,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "QUIC flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn17736632",
+  "title": "Diversity in blood flow control to the brain",
+  "year": 2014,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn38725877",
+  "title": "Blood flow control to the brain throughout a resistance training intervention in women",
+  "year": 2025,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn15622505",
+  "title": "A randomised controlled trial of high flow versus oxygen versus control in African children with severe pneumonia",
+  "year": 2016,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn92525381",
+  "title": "Do abnormalities in the control of brain blood flow account for dizziness on standing or after meals in older people?",
+  "year": 2012,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/colcom50121.2020.9219755",
+  "title": "Analysis and Evaluation of HTTP/2 Flow Control Algorithm for IoT",
+  "year": 2020,
+  "journal": "2020 IEEE Colombian Conference on Communications and Computing (COLCOM)",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn83265463",
+  "title": "Peak flow in heart failure",
+  "year": 2013,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn33993149",
+  "title": "Fluid Lavage of Open Wounds (FLOW)",
+  "year": 2012,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc6915",
+  "title": "Flow Identity Extension for HTTP-Enabled Location Delivery (HELD)",
+  "year": 2013,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9780511529535.016",
+  "title": "Frontiers of Flow Control",
+  "year": 2000,
+  "journal": "Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn14618196",
+  "title": "Increase of adenosine doses in fractional flow reserve",
+  "year": 2016,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4423",
+  "title": "Compact Fluidic Flow Control Actuators",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4415",
+  "title": "Compliant Structures for Flow Control",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn93702927",
+  "title": "Snow Control",
+  "year": 2013,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4416",
+  "title": "Flow Control at Boeing",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn10724178",
+  "title": "Blood flow restriction training in tennis elbow (lateral epicondylitis)",
+  "year": 2020,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn11953452",
+  "title": "Aerobic exercise to achieve a higher cerebral blood flow",
+  "year": 2026,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4409",
+  "title": "Flow Control Opportunities for Propulsion Systems",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1260/1756-8250.1.1.73",
+  "title": "Flow Control of Jet Flow by Passive Nozzle Configuration Changes",
+  "year": 2009,
+  "journal": "International Journal of Flow Control",
+  "type": "journal-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn11246966",
+  "title": "Blood flow restriction exercise therapy for people with obesity",
+  "year": 2025,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1260/1756-8250.1.1.1",
+  "title": "Successes and Challenges for Flow Control Simulations",
+  "year": 2009,
+  "journal": "International Journal of Flow Control",
+  "type": "journal-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn10085738",
+  "title": "Cardiac intensive care: Machine learning to improve patient flow",
+  "year": 2017,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.3390/books978-3-7258-3482-2",
+  "title": "Active Flow Control",
+  "year": 2025,
+  "journal": "",
+  "type": "book",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-319-25703-7_2",
+  "title": "Advanced Control Flow",
+  "year": 2016,
+  "journal": "Understanding Control Flow",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1017/9781108955935.011",
+  "title": "Flow Control by Design",
+  "year": 2024,
+  "journal": "Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2006-3506",
+  "title": "Compliant Flow Control Applications",
+  "year": 2006,
+  "journal": "3rd AIAA Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-319-25703-7_13",
+  "title": "Control Flow Paradigms",
+  "year": 2016,
+  "journal": "Understanding Control Flow",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1260/175682509789877074",
+  "title": "Flow Control and the Energy Crisis",
+  "year": 2009,
+  "journal": "International Journal of Flow Control",
+  "type": "journal-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2016-3472",
+  "title": "Transonic Airfoil Performance Enhancement Using Co-Flow Jet Active Flow Control",
+  "year": 2016,
+  "journal": "8th AIAA Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn15995925",
+  "title": "Comparison of three high flow oxygen therapy delivery devices",
+  "year": 2012,
+  "journal": "http://isrctn.org/&gt;",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn12631125",
+  "title": "Effects of tracheotomy high-flow oxygen therapy on respiratory physiology",
+  "year": 2019,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1186/isrctn14092678",
+  "title": "Nasal high-flow oxygen therapy after cardiac surgery",
+  "year": 2020,
+  "journal": "http://isrctn.com/",
+  "type": "dataset",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4311",
+  "title": "Successes and Challenges for Flow Control Simulations (Invited)",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1017/9781316389331.010",
+  "title": "Flow Control in Aerodynamics",
+  "year": 2019,
+  "journal": "Energy Deposition for High-Speed Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9780511529535.008",
+  "title": "Transition Control",
+  "year": 2000,
+  "journal": "Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/5.9781563479892.0059.0071",
+  "title": "Flow Control Terminology",
+  "year": 2009,
+  "journal": "Fundamentals and Applications of Modern Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2006-3034",
+  "title": "Variable Frequency Diverter Actuation for Flow Control",
+  "year": 2006,
+  "journal": "3rd AIAA Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1017/cbo9780511529535.010",
+  "title": "Separation Control",
+  "year": 2000,
+  "journal": "Flow Control",
+  "type": "book-chapter",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1260/1756-8250.3.2-3.133",
+  "title": "Fluid Flow Control: A Vision-Based Approach",
+  "year": 2011,
+  "journal": "International Journal of Flow Control",
+  "type": "journal-article",
+  "queries": [
+   "HTTP/2 flow control",
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1002/9781119824398.ch2",
+  "title": "Power Flow Control Concepts",
+  "year": 2021,
+  "journal": "Power Flow Control Solutions for a Modern Grid using SMART Power Flow Controllers",
+  "type": "other",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1260/1756-8250.2.3.183",
+  "title": "Effect of Thermal Bump in Supersonic Flow Control",
+  "year": 2010,
+  "journal": "International Journal of Flow Control",
+  "type": "journal-article",
+  "queries": [
+   "HTTP/2 flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/190314.190324",
+  "title": "Credit-based flow control for ATM networks",
+  "year": 1994,
+  "journal": "Proceedings of the conference on Communications architectures, protocols and applications  - SIGCOMM '94",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/65.372658",
+  "title": "Credit-based flow control for ATM networks",
+  "year": 1995,
+  "journal": "IEEE Network",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/190809.190324",
+  "title": "Credit-based flow control for ATM networks",
+  "year": 1994,
+  "journal": "ACM SIGCOMM Computer Communication Review",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc9893",
+  "title": "Dynamic Link Exchange Protocol (DLEP) Credit-Based Flow Control Messages and Data Items",
+  "year": 2026,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/s1389-1286(00)00108-0",
+  "title": "A credit-based flow control algorithm for broadband access networks",
+  "year": 2000,
+  "journal": "Computer Networks",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/tencon.2007.4428896",
+  "title": "Deficit round robin with hop-by-hop credit based flow control",
+  "year": 2007,
+  "journal": "TENCON 2007 - 2007 IEEE Region 10 Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/cnsr.2011.48",
+  "title": "Credit-Based Flow Control for Multihop Wireless Networks and Stochastic Petri Nets Analysis",
+  "year": 2011,
+  "journal": "2011 Ninth Annual Communication Networks and Services Research Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/date.2012.6176626",
+  "title": "Scalable progress verification in credit-based flow-control systems",
+  "year": 2012,
+  "journal": "2012 Design, Automation &amp; Test in Europe Conference &amp; Exhibition (DATE)",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1090/dimacs/045/01",
+  "title": "Virtual-credit: Efficient end-to-end credit based flow control",
+  "year": 1998,
+  "journal": "DIMACS Series in Discrete Mathematics and Theoretical Computer Science",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/b978-0-12-803438-5.00011-8",
+  "title": "Asset-Based Transactions, Lending and Credit Risk Control",
+  "year": 2016,
+  "journal": "Emerging Market Bank Lending and Credit Risk Control",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/77.783701",
+  "title": "Application of credit-based flow control to RSFQ micropipelines",
+  "year": 1999,
+  "journal": "IEEE Transactions on Appiled Superconductivity",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.4108/icst.simutools2008.2998",
+  "title": "An investigation of credit-based flow control protocols",
+  "year": 2008,
+  "journal": "Proceedings of the First International ICST Conference on Simulation Tools and Techniques for Communications Networks and Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/atnac.2011.6096653",
+  "title": "Wireless hop-by-hop credit-based flow control extended to source for stable best effort traffic",
+  "year": 2011,
+  "journal": "2011 Australasian Telecommunication Networks and Applications Conference (ATNAC)",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/j.camwa.2005.04.008",
+  "title": "Queueing network models of credit-based flow control",
+  "year": 2005,
+  "journal": "Computers &amp; Mathematics with Applications",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.1430065",
+  "title": "A Flow-Based Corporate Credit Model",
+  "year": 2009,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.753304",
+  "title": "A Cash Flow Based Multi-Period Corporate Credit Model",
+  "year": 2005,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1142/s0219265906001843",
+  "title": "PERFORMANCE ANALYSIS OF CREDIT-BASED FLOW CONTROL IN INFINIBAND INTERCONNECTION NETWORKS",
+  "year": 2006,
+  "journal": "Journal of Interconnection Networks",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/icicdt.2019.8790922",
+  "title": "A dual-threshold credit-based flow control mechanism for 3D Network-on-Chip",
+  "year": 2019,
+  "journal": "2019 International Conference on IC Design and Technology (ICICDT)",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/b978-0-12-803438-5.00023-4",
+  "title": "Cash Flow Analysis and Lending to Corporate Borrowers",
+  "year": 2016,
+  "journal": "Emerging Market Bank Lending and Credit Risk Control",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4206",
+  "title": "Strategy of Turbulence Control Based on Flow Instability Mechanism",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1587/transele.e92.c.1276",
+  "title": "Analyzing Credit-Based Router-to-Router Flow Control for On-Chip Networks",
+  "year": 2009,
+  "journal": "IEICE Transactions on Electronics",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/j.jedc.2019.05.002",
+  "title": "Income inequality, consumption, credit and credit risk in a data-driven agent-based model",
+  "year": 2019,
+  "journal": "Journal of Economic Dynamics and Control",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1016/j.parco.2015.03.006",
+  "title": "On the design of a new dynamic credit-based end-to-end flow control mechanism for HPC clusters",
+  "year": 2015,
+  "journal": "Parallel Computing",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.59978/ar02020012",
+  "title": "Credit Risk Game Analysis and Control Model of RMSEs—Based on the Perspective of Green Credit",
+  "year": 2024,
+  "journal": "Agricultural and Rural Studies",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1117/12.634330",
+  "title": "Analysis and amendment of flow control credit-based in SAN extension",
+  "year": 2005,
+  "journal": "SPIE Proceedings",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/access.2026.3705713",
+  "title": "CrediBLE: A Credit-Based Adaptive Flow Control Architecture for Bluetooth Low-Energy Gateways",
+  "year": 2026,
+  "journal": "IEEE Access",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3820906",
+  "title": "Continuous Fluid Modeling of Credit-Based Flow Control for HPC Interconnection Networks",
+  "year": 2026,
+  "journal": "ACM Transactions on Modeling and Computer Simulation",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/eais.2015.7368796",
+  "title": "Credit scoring based on a continuous scale for on-line credit quality control",
+  "year": 2015,
+  "journal": "2015 IEEE International Conference on Evolving and Adaptive Intelligent Systems (EAIS)",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.971771",
+  "title": "Estimating Multi-Period Corporate Credit Risk - A Cash Flow Based Approach",
+  "year": 2007,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1109/65.372659",
+  "title": "Integration of rate and credit schemes for ATM flow control",
+  "year": 1995,
+  "journal": "IEEE Network",
+  "type": "journal-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2307/jj.13760049.14",
+  "title": "Credit Control",
+  "year": 2024,
+  "journal": "Plastic Capitalism",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.12987/9780300277784-012",
+  "title": "10 Credit Control",
+  "year": 2024,
+  "journal": "Plastic Capitalism",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/3410288",
+  "title": "Static Control-Flow Analyzers for the Article: Trace-Based Control-Flow Analysis",
+  "year": 2021,
+  "journal": "Artifact Digital Object Group",
+  "type": "dataset",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2004-2209",
+  "title": "AEROMEMS-II: A European Research Effort to Develop MEMS Based Flow Control Technologies",
+  "year": 2004,
+  "journal": "2nd AIAA Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2008-4197",
+  "title": "Large-Eddy Simulation of Plasma-Based Control Strategies for Bluff Body Flow",
+  "year": 2008,
+  "journal": "4th Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.2514/6.2006-3017",
+  "title": "Flow Separation Control Using a Convection Based POD Approach",
+  "year": 2006,
+  "journal": "3rd AIAA Flow Control Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1145/2389176.2389208",
+  "title": "From credit and risk to trust",
+  "year": 2012,
+  "journal": "Proceedings of the 17th ACM international conference on Supporting group work",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1117/12.235897",
+  "title": "&lt;title&gt;Statistical multiplexing of VBR MPEG sources under credit-based flow control&lt;/title&gt;",
+  "year": 1996,
+  "journal": "SPIE Proceedings",
+  "type": "proceedings-article",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.1007/978-981-97-4036-9_947",
+  "title": "Direct Credit Control and Indirect Credit Control",
+  "year": 2025,
+  "journal": "Dictionary of Contemporary Chinese Economics",
+  "type": "book-chapter",
+  "queries": [
+   "credit-based flow control"
+  ]
+ },
+ {
+  "doi": "10.3724/sp.j.1249.2022.02216",
+  "title": "Robust method of shared parking allocation based on buffer time",
+  "year": 2022,
+  "journal": "Journal of Shenzhen University Science and Engineering",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.4018/ijcac.2012040102",
+  "title": "Proportional Allocation of Resources on Shared Ring Buffer for Virtualization",
+  "year": 2012,
+  "journal": "International Journal of Cloud Applications and Computing",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1002/0471478369.ch5",
+  "title": "Dynamic Shared Memory Allocation",
+  "year": 2005,
+  "journal": "UPC",
+  "type": "other",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/indcon.2009.5409384",
+  "title": "Self-Similar Traffic and Buffer Overflow: A Bounded Buffer Allocation Approach",
+  "year": 2009,
+  "journal": "2009 Annual IEEE India Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/icc.2006.255167",
+  "title": "Buffer Management for Shared Feedback Buffer-Type Optical Packet Switches",
+  "year": 2006,
+  "journal": "2006 IEEE International Conference on Communications",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/icaccs.2013.6938730",
+  "title": "Lockless Circular Buffer over Shared Memory (High Speed Data Transfer via Shared Memory)",
+  "year": 2013,
+  "journal": "2013 International Conference on Advanced Computing and Communication Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1016/s0166-5316(99)00021-8",
+  "title": "Convergence of a dynamic policy for buffer management in shared buffer ATM switches",
+  "year": 1999,
+  "journal": "Performance Evaluation",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/90.793030",
+  "title": "Optimal buffer management policies for shared-buffer ATM switches",
+  "year": 1999,
+  "journal": "IEEE/ACM Transactions on Networking",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/isocc.2015.7401695",
+  "title": "DPSB: Dual port shared buffer mechanism for efficient buffer utilization in Network on Chip routers",
+  "year": 2015,
+  "journal": "2015 International SoC Design Conference (ISOCC)",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1007/s10696-019-09341-y",
+  "title": "Comparison of optimal buffer allocation in flow lines under installation buffer, echelon buffer, and CONWIP policies",
+  "year": 2019,
+  "journal": "Flexible Services and Manufacturing Journal",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.3724/sp.j.1001.2010.03716",
+  "title": "Reducing Plan Change: A Risk Driven Software Project Buffer Allocation Method",
+  "year": 2011,
+  "journal": "Journal of Software",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/socdc.2009.5423893",
+  "title": "Effective memory access optimization by memory delay modeling, memory allocation, and buffer allocation",
+  "year": 2009,
+  "journal": "2009 International SoC Design Conference (ISOCC)",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1002/9781119197188.ch20",
+  "title": "Allocation Details",
+  "year": 2012,
+  "journal": "Shared Services",
+  "type": "other",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1007/1-4020-0613-6_18157",
+  "title": "static buffer allocation",
+  "year": 2000,
+  "journal": "Computer Science and Communications Dictionary",
+  "type": "book-chapter",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1007/1-4020-0613-6_5731",
+  "title": "dynamic buffer allocation",
+  "year": 2000,
+  "journal": "Computer Science and Communications Dictionary",
+  "type": "book-chapter",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.15760/etd.7110",
+  "title": "Efficient Buffer Allocation Scheme for Bursty Traffic in ATM Networks using Fast Reservation Protocol",
+  "year": 2000,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1002/9781119197188.ch19",
+  "title": "Allocation Time",
+  "year": 2012,
+  "journal": "Shared Services",
+  "type": "other",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.4304/jnw.6.1.104-111",
+  "title": "A Cross-Layer Resource Allocation Algorithm with Dynamic Buffer Allocation Mechanism",
+  "year": 2011,
+  "journal": "Journal of Networks",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.5196211",
+  "title": "Efficient Allocation of Shared Resources Across Multiple Processes",
+  "year": 2025,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1016/j.jpdc.2009.06.006",
+  "title": "Buffer management for lossless service in shared buffer switches",
+  "year": 2009,
+  "journal": "Journal of Parallel and Distributed Computing",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1080/07408170590916986",
+  "title": "The buffer allocation problem for general finite buffer queueing networks",
+  "year": 2005,
+  "journal": "IIE Transactions",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1016/j.cor.2019.104835",
+  "title": "The time buffer approximated Buffer Allocation Problem: A row–column generation approach",
+  "year": 2020,
+  "journal": "Computers &amp; Operations Research",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.21203/rs.3.rs-11731253/v1",
+  "title": "Balanced verification under shared sources: Exact algorithms and allocation frontiers",
+  "year": 2026,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.7691321",
+  "title": "Market Design for Shared AI Infrastructure: Investment Incentives, Allocation, and Competition",
+  "year": 2026,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/jlt.2007.896804",
+  "title": "Multiple-Input-Buffer and Shared-Buffer Architectures for Optical Packet- and Burst-Switching Networks",
+  "year": 2007,
+  "journal": "Journal of Lightwave Technology",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1049/cp:20040535",
+  "title": "An investigation into the shared buffer architecture for SoC implementation",
+  "year": 2004,
+  "journal": "Irish Signals and Systems Conference 2004",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1016/j.ifacol.2016.07.862",
+  "title": "A column generation algorithm for the Buffer Allocation Problem approximated by the Time Buffer concept",
+  "year": 2016,
+  "journal": "IFAC-PapersOnLine",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1093/acprof:osobl/9780199781911.003.0008",
+  "title": "Risk Allocation in Home Ownership",
+  "year": 2012,
+  "journal": "Shared Responsibility, Shared Risk",
+  "type": "book-chapter",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.6169554",
+  "title": "An intuitive heuristic for solving the buffer allocation problem in unbalanced production line with machine failures",
+  "year": 2026,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.4633198",
+  "title": "Fitness Landscapes of Buffer Allocation Problem For Production Lines with Unreliable Machines",
+  "year": 2023,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.5784/36-2-684",
+  "title": "Solving the buffer allocation problem using simulation-based optimisation",
+  "year": 2021,
+  "journal": "ORiON",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.4967622",
+  "title": "A Scale Transformation Algorithm for Buffer Allocation in Production Lines with Unreliable Machines",
+  "year": 2024,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.2843435",
+  "title": "The Buffer Allocation Problem in Production Lines: Formulations, Solution Methods, and Instances",
+  "year": 2016,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.18535/ijecs/v4i9.24",
+  "title": "Design of High Performance Shared Buffer NoC Router",
+  "year": 2015,
+  "journal": "International Journal Of Engineering And Computer Science",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1016/s0140-3664(97)00175-8",
+  "title": "A fair buffer allocation scheme",
+  "year": 1998,
+  "journal": "Computer Communications",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.21203/rs.3.rs-3914653/v1",
+  "title": "Fairness by design in shared-energy allocation problems",
+  "year": 2024,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/lnet.2022.3170833",
+  "title": "Full-Duplex Buffer-Aided MIMO Relaying Networks: Joint Antenna Selection and Rate Allocation Based on Buffer Status",
+  "year": 2022,
+  "journal": "IEEE Networking Letters",
+  "type": "journal-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1515/9780791477816-007",
+  "title": "Interest-Group Power and its Impact on the International Allocation of Shared Fish Stocks",
+  "year": 2008,
+  "journal": "Who Gets What?",
+  "type": "book-chapter",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/infcom.2011.5934964",
+  "title": "Performance modeling of hybrid optical packet switches with shared buffer",
+  "year": 2011,
+  "journal": "2011 Proceedings IEEE INFOCOM",
+  "type": "proceedings-article",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1007/978-0-387-35170-4_9",
+  "title": "Guaranteeing Multiple Cell Loss Classes in Shared ATM Output Buffer",
+  "year": 1997,
+  "journal": "Building QoS into Distributed Systems",
+  "type": "book-chapter",
+  "queries": [
+   "shared buffer allocation"
+  ]
+ },
+ {
+  "doi": "10.1109/ciot72226.2026.11815713",
+  "title": "Reducing Cross-Topic Head-of-Line Blocking in Snap-IoT with MQTT/QUIC Stream Mapping",
+  "year": 2026,
+  "journal": "2026 9th Conference on Cloud and Internet of Things (CIoT)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/glocom.2006.904",
+  "title": "WLCp1-11: The Head-of-Line Blocking Problem on Exposed Terminals in MANETs",
+  "year": 2006,
+  "journal": "IEEE Globecom 2006",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/glocom.2006.333",
+  "title": "NXG03-5: Head-of-line Blocking in TCP and SCTP: Analysis and Measurements",
+  "year": 2006,
+  "journal": "IEEE Globecom 2006",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/telfor48224.2019.8971059",
+  "title": "Influence of Congestion Control Algorithms on Head-of-Line Blocking in MPTCP-based Communication",
+  "year": 2019,
+  "journal": "2019 27th Telecommunications Forum (TELFOR)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.5640850",
+  "title": "Mitigating Block-Level Head-of-Line Blocking for Efficient IPFS Data Transmission over MPQUIC",
+  "year": 2025,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/lwc.2021.3076161",
+  "title": "Four-Stream Line-of-Sight Spatial Multiplexing for 60 GHz Backhaul Applications",
+  "year": 2021,
+  "journal": "IEEE Wireless Communications Letters",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1016/s0141-9331(98)00037-4",
+  "title": "Avoiding head-of-line blocking in wormhole routed networks by central buffering",
+  "year": 1998,
+  "journal": "Microprocessors and Microsystems",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.5594/m001844",
+  "title": "Non-blocking Multicast Networks for Transporting Stream Media",
+  "year": 2018,
+  "journal": "SMPTE 2018",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/telsks.2011.6112010",
+  "title": "Multiplexing/De-multiplexing dirac video with AAC audio bit stream",
+  "year": 2011,
+  "journal": "2011 10th International Conference on Telecommunication in Modern Satellite Cable and Broadcasting Services (TELSIKS)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/mascots.2010.33",
+  "title": "Measurement-Based Analysis of Head-of-Line Blocking for SIP over TCP",
+  "year": 2010,
+  "journal": "2010 IEEE International Symposium on Modeling, Analysis and Simulation of Computer and Telecommunication Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/access.2019.2946527",
+  "title": "Enhancing Fast TCP’s Performance Using Single TCP Connection for Parallel Traffic Flows to Prevent Head-of-Line Blocking",
+  "year": 2019,
+  "journal": "IEEE Access",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/ipdpsw.2013.214",
+  "title": "Head-of-Line Blocking Avoidance in Networks-on-Chip",
+  "year": 2013,
+  "journal": "2013 IEEE International Symposium on Parallel &amp; Distributed Processing, Workshops and Phd Forum",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.5194/egusphere-egu26-20078",
+  "title": "Dynamical linkage between blocking predictability and jet stream quasi-stationary states",
+  "year": 2026,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/tvt.2018.2837157",
+  "title": "The Impact of Head of Line Blocking in Highly Dynamic WLANs",
+  "year": 2018,
+  "journal": "IEEE Transactions on Vehicular Technology",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/pimrc.2014.7136339",
+  "title": "Head-of-line blocking avoidance in multimedia streaming over wireless networks",
+  "year": 2014,
+  "journal": "2014 IEEE 25th Annual International Symposium on Personal, Indoor, and Mobile Radio Communication (PIMRC)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/iccomta.2009.5349179",
+  "title": "Optimal video stream multiplexing in MBSFN",
+  "year": 2009,
+  "journal": "2009 IEEE International Conference on Communications Technology and Applications",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/hoti.2019.00014",
+  "title": "Path2SL: Optimizing Head-of-Line Blocking Reduction in InfiniBand-Based Fat-Tree Networks",
+  "year": 2019,
+  "journal": "2019 IEEE Symposium on High-Performance Interconnects (HOTI)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/icas-icns.2005.73",
+  "title": "Performance Benefits of Avoiding Head-of-Line Blocking in SCTP",
+  "year": 2005,
+  "journal": "Joint International Conference on Autonomic and Autonomous Systems and International Conference on Networking and Services - (icas-isns'05)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-030-47648-9_7",
+  "title": "A Δ-Σ Digital Stereo Multiplexing–Demultiplexing System",
+  "year": 2020,
+  "journal": "Functional Processing of Delta-Sigma Bit-Stream",
+  "type": "book-chapter",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1364/ol.38.003503",
+  "title": "40 Gb/s dynamic wavelength-division-multiplexing/time-division-multiplexing hybrid access network with energy and data stream synchronized transmission",
+  "year": 2013,
+  "journal": "Optics Letters",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.21810/strm.v2i1.34",
+  "title": "The Line Between Methodology and Praxis",
+  "year": 2009,
+  "journal": "Stream: Interdisciplinary Journal of Communication",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/jcn.2009.6388375",
+  "title": "Effect of head of the line blocking on session initiation protocol session establishment delays",
+  "year": 2009,
+  "journal": "Journal of Communications and Networks",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.58812/esiscs.v1i01.1327",
+  "title": "Dismantling Head-of-Line Blocking in Polypharmacy Adjudica-tion: Distributed Concurrency and Domain-Driven Design in Clinical Workflows",
+  "year": 2023,
+  "journal": "The Eastasouth Journal of Information System and Computer Science",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1515/joc.1998.19.4.122",
+  "title": "Header for Optical Time Division Multiplexing Data Stream",
+  "year": 1998,
+  "journal": "Journal of Optical Communications",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1002/(sici)1099-1131(199607)9:4<223::aid-dac302>3.0.co;2-t",
+  "title": "PERFORMANCE ANALYSIS OF THEN ×N NON-BLOCKING PACKET SWITCH WITHM/M/C PATH AT HEAD-OF-LINE",
+  "year": 1996,
+  "journal": "International Journal of Communication Systems",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/iccspa61559.2024.10794402",
+  "title": "Mitigating Buffer Starvation: Addressing Head-of-Line Blocking in Video Streaming for Enhanced Quality of Experience",
+  "year": 2024,
+  "journal": "2024 6th International Conference on Communications, Signal Processing, and their Applications (ICCSPA)",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/mm.2019.2949280",
+  "title": "Path2SL: Leveraging InfiniBand Resources to Reduce Head-of-Line Blocking in Fat Trees",
+  "year": 2020,
+  "journal": "IEEE Micro",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.17487/rfc4209",
+  "title": "Link Management Protocol (LMP) for Dense Wavelength Division Multiplexing (DWDM) Optical Line Systems",
+  "year": 2005,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.3788/col202523.071102",
+  "title": "Time-multiplexing non-line-of-sight imaging",
+  "year": 2025,
+  "journal": "Chinese Optics Letters",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/uksim.2011.40",
+  "title": "Selective Data Stream Blocking Mechanism for Networks",
+  "year": 2011,
+  "journal": "2011 UkSim 13th International Conference on Computer Modelling and Simulation",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.5594/m00146",
+  "title": "Time Division Multiplexing (TDM) Video and Data Streams into a 1.5Gb/s HDTV Stream",
+  "year": 2000,
+  "journal": "142nd Technical Conference and Exhibition",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/icassp.2002.1004897",
+  "title": "Packet-multiplexing scheme in MPEG-2 multi-program transport stream transcoder",
+  "year": 2002,
+  "journal": "IIEEE International Conference on Acoustics Speech and Signal Processing",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/tla.2016.7437251",
+  "title": "Simple Multiplexing Headers for the JRMP Stream Subprotocol",
+  "year": 2016,
+  "journal": "IEEE Latin America Transactions",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/isita.2008.4895494",
+  "title": "Multi-stream multiplexing for MIMO two-way mesh networks",
+  "year": 2008,
+  "journal": "2008 International Symposium on Information Theory and Its Applications",
+  "type": "proceedings-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1088/1742-6596/1515/3/032019",
+  "title": "The linear network coding optimization in hybrid ARQ/FEC system to counteract head-of-line blocking in queue",
+  "year": 2020,
+  "journal": "Journal of Physics: Conference Series",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1002/(sici)1099-1131(199607)9:4<223::aid-dac302>3.3.co;2-k",
+  "title": "PERFORMANCE ANALYSIS OF THE N × N NON‐BLOCKING PACKET SWITCH WITH M/M/C PATH AT HEAD‐OF‐LINE",
+  "year": 1996,
+  "journal": "International Journal of Communication Systems",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1109/90.477724",
+  "title": "Multiplexing gains in bit stream multiplexors",
+  "year": 1995,
+  "journal": "IEEE/ACM Transactions on Networking",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1016/s0166-5316(01)00056-6",
+  "title": "Blocking probabilities in circuit-switched wavelength division multiplexing networks under multicast service",
+  "year": 2002,
+  "journal": "Performance Evaluation",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1007/978-3-031-38044-0_3",
+  "title": "Spatial Stream Backscatter with Multiplexing Wi-Fi",
+  "year": 2023,
+  "journal": "Pervasive Ambient Communication for Internet of Things",
+  "type": "book-chapter",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.1126/science.abb6188",
+  "title": "Top stories: Bungled coronavirus testing, disarming ‘atomic bomb’ cells, and jet stream blocking",
+  "year": 2020,
+  "journal": "Science",
+  "type": "journal-article",
+  "queries": [
+   "stream multiplexing head-of-line blocking"
+  ]
+ },
+ {
+  "doi": "10.4135/9781412994248.n485",
+  "title": "Slow Food Movement",
+  "year": 2011,
+  "journal": "Encyclopedia of Consumer Culture",
+  "type": "reference-entry",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1108/asr-03-2025-0059",
+  "title": "Slow fashion foibles: understanding consumer behavior and reticence to purchase slow fashion items",
+  "year": 2025,
+  "journal": "Annals in Social Responsibility",
+  "type": "journal-article",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.12987/9780300280319-011",
+  "title": "Ten. Slow Food, Slow Fire, Slow Wood",
+  "year": 2024,
+  "journal": "Slow Wood",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.3386/w29147",
+  "title": "Publishing Economics: How Slow? Why Slow? Is Slow Productive? Fixing Slow?",
+  "year": 2021,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.2307/jj.20261322.13",
+  "title": "Slow Food, Slow Fire, Slow Wood",
+  "year": 2024,
+  "journal": "Slow Wood",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.4324/9780203359532-8",
+  "title": "Slow, slow, quick quick, slow",
+  "year": 2003,
+  "journal": "Meaning by Shakespeare",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.3905712",
+  "title": "Publishing Economics: How Slow? Why Slow? Is Slow Productive? Fixing Slow?",
+  "year": 2021,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.2139/ssrn.3908858",
+  "title": "Publishing Economics: How Slow? Why Slow? Is Slow Productive? Fixing Slow?",
+  "year": 2021,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350965249",
+  "title": "Slow (Spanish)",
+  "year": 2021,
+  "journal": "Slow (Spanish)",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.3917/sh.239.0006",
+  "title": "Slow science, slow food, slow city...: les mouvements slow",
+  "year": 2012,
+  "journal": "Sciences Humaines",
+  "type": "journal-article",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350964471",
+  "title": "Slow (ASL)",
+  "year": 2021,
+  "journal": "Slow (ASL)",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1038/news000420-4",
+  "title": "Slow, slow, quick, quick, slow",
+  "year": 2000,
+  "journal": "Nature",
+  "type": "journal-article",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1016/b978-0-12-815316-1.00009-5",
+  "title": "Slow modes, slow design, slow spaces: new goals for traffic management and planning",
+  "year": 2020,
+  "journal": "Slow Cities",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1108/oxan-es247404",
+  "title": "UK consumer activity will slow sharply ahead",
+  "year": 2019,
+  "journal": "Emerald Expert Briefings",
+  "type": "report-component",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350961913",
+  "title": "Juggling, Slow motion",
+  "year": 2020,
+  "journal": "Juggling, Slow motion",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350975798",
+  "title": "Cramp Roll Slow",
+  "year": 2013,
+  "journal": "Cramp Roll Slow",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350961388",
+  "title": "Toddler Slow Motion",
+  "year": 2020,
+  "journal": "Toddler Slow Motion",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.4324/9781003051626-5",
+  "title": "Slow Pedagogies and Slow Knowledge",
+  "year": 2022,
+  "journal": "Slow Knowledge and the Unhurried Child",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.4324/9781003310938-9",
+  "title": "The slow move towards a consumer economy",
+  "year": 2023,
+  "journal": "Making Sense of China's Economy",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.31274/itaa_proceedings-180814-1373",
+  "title": "Using Theory of Reasoned Action to Explore \"Slow Fashion\" Consumer Behavior",
+  "year": 2016,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.4324/9781003665885-1",
+  "title": "Introduction: Slow Sport and Slow Philosophy: Practices Suitable (Not Only) for Lockdowns",
+  "year": 2025,
+  "journal": "Slow Sport and Slow Philosophy",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350961241",
+  "title": "Vertical Jump, Slow Motion",
+  "year": 2020,
+  "journal": "Vertical Jump, Slow Motion",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781978748231.ch-004",
+  "title": "Slow Media, Slow Time, and Slow Pedagogy in the Zeitgeist and Context of Multiple Pandemics",
+  "year": 2025,
+  "journal": "Slow Media",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350961067",
+  "title": "Ball Bouncing, Slow Motion",
+  "year": 2020,
+  "journal": "Ball Bouncing, Slow Motion",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1515/9780748696031-006",
+  "title": "INTRODUCTION: FROM SLOW CINEMA TO SLOW CINEMAS",
+  "year": 2015,
+  "journal": "Slow Cinema",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781761612077.00000004",
+  "title": "Slow Boat",
+  "year": 2022,
+  "journal": "Slow Boat",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.14293/s2199-ssp-am22-0004",
+  "title": "Slow, slow, quick, quick, slow: the shifting dynamics of five altmetric sources observed over a decade",
+  "year": 2022,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350044890-ch-002",
+  "title": "Slow Food",
+  "year": 2006,
+  "journal": "Slow Living",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1016/s0301-4215(02)00294-x",
+  "title": "Slow, slow, quick, quick, slow:",
+  "year": 2004,
+  "journal": "Energy Policy",
+  "type": "journal-article",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781978726963.ch-1",
+  "title": "What Is “Slow Food”? What Are “Slow Cities”?",
+  "year": 2022,
+  "journal": "Slow Culture and the American Dream",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.59350/69jgf-cax51",
+  "title": "THE FOXTROT OF COMEDY DRAMA – SLOW, SLOW, QUICK, QUICK, SLOW – DON'T FORGET THE DRIVER",
+  "year": 2019,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.59350/r2drh-f9773",
+  "title": "THE FOXTROT OF COMEDY DRAMA – SLOW, SLOW, QUICK, QUICK, SLOW – DON'T FORGET THE DRIVER",
+  "year": 2019,
+  "journal": "",
+  "type": "posted-content",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.7551/mitpress/15423.003.0007",
+  "title": "Slow Games",
+  "year": 2026,
+  "journal": "Zen and Slow Games",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1177/1469540518818632",
+  "title": "Beyond consumer responsibilization: Slow Food’s actually existing neoliberalism",
+  "year": 2018,
+  "journal": "Journal of Consumer Culture",
+  "type": "journal-article",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9780571335312.00000003",
+  "title": "A Slow Air",
+  "year": 2011,
+  "journal": "A Slow Air",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.14512/9783962387303",
+  "title": "Slow Food Genussführer 2023/24; Die besten Slow Food Restaurants und Gasthäuser in Deutschland",
+  "year": 2022,
+  "journal": "",
+  "type": "edited-book",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1201/9781315219059-13",
+  "title": "Disordered Optical Slow-Wave Structures: What Is the Velocity of Slow Light?",
+  "year": 2018,
+  "journal": "Slow Light",
+  "type": "book-chapter",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.18174/651918",
+  "title": "Slow design : Creating long lasting consumer product relationships",
+  "year": 2024,
+  "journal": "",
+  "type": "report",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1108/oxan-es224110",
+  "title": "UK consumer and firm lending will slow amid high risks",
+  "year": 2017,
+  "journal": "Emerald Expert Briefings",
+  "type": "report-component",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.5040/9781350961852",
+  "title": "Lunge, Subject 3, Slow Motion",
+  "year": 2020,
+  "journal": "Lunge, Subject 3, Slow Motion",
+  "type": "other",
+  "queries": [
+   "slow receiver slow consumer"
+  ]
+ },
+ {
+  "doi": "10.1364/oe.16.001796",
+  "title": "Optical buffer with higher delay-bandwidth product in a two-ring system",
+  "year": 2008,
+  "journal": "Optics Express",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/764808.764838",
+  "title": "Buffer sizing for minimum energy-delay product by using an approximating polynomial",
+  "year": 2003,
+  "journal": "Proceedings of the 13th ACM Great Lakes symposium on VLSI",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/764825.764838",
+  "title": "Buffer sizing for minimum energy-delay product by using an approximating polynomial",
+  "year": 2003,
+  "journal": "Proceedings of the 13th ACM Great Lakes Symposium on VLSI  - GLSVLSI '03",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/978-1-4615-4559-0_4",
+  "title": "End-To-End Delay Bounds and Buffer Sizing",
+  "year": 2000,
+  "journal": "ATM Network Performance",
+  "type": "book-chapter",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/978-1-4757-4568-9_4",
+  "title": "End-to-End Delay Bounds and Buffer Sizing",
+  "year": 1996,
+  "journal": "ATM Network Performance",
+  "type": "book-chapter",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1364/cleo.2009.jtud75",
+  "title": "Distortion Free, High Delay-Bandwidth Product Data Buffer Using Fast-Light Based White Light Cavities",
+  "year": 2009,
+  "journal": "Conference on Lasers and Electro-Optics/International Quantum Electronics Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/electro.2009.5441034",
+  "title": "Slow light based optical buffer with high delay bandwidth product in silicon-on-insulator photonic crystal waveguides",
+  "year": 2009,
+  "journal": "2009 International Conference on Emerging Trends in Electronic and Photonic Devices &amp; Systems",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.3724/sp.j.1001.2008.00125",
+  "title": "A Cooperant Congestion Control Protocol in High Bandwidth-Delay Product Networks",
+  "year": 2008,
+  "journal": "Journal of Software",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/comsnets.2012.6151355",
+  "title": "Delay and loss-based transport protocols: Buffer-sizing and stability",
+  "year": 2012,
+  "journal": "2012 Fourth International Conference on Communication Systems and Networks (COMSNETS 2012)",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1364/iprsn.2022.ith2b.1",
+  "title": "Breaking the Delay-Bandwidth Product of Continuously-Tunable MZI Delay-Lines",
+  "year": 2022,
+  "journal": "Optica Advanced Photonics Congress 2022",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/3375235.3375244",
+  "title": "Buffer Sizing Experiments at Facebook",
+  "year": 2019,
+  "journal": "Proceedings of the 2019 Workshop on Buffer Sizing",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/aoe.2007.4410891",
+  "title": "Delay-bandwidth product of a novel slow light waveguide",
+  "year": 2007,
+  "journal": "2007 Asia Optical Fiber Communication and Optoelectronics Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/infcom.2011.5935127",
+  "title": "Adaptive delay-based congestion control for high bandwidth-delay product networks",
+  "year": 2011,
+  "journal": "2011 Proceedings IEEE INFOCOM",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.3724/sp.j.1001.2008.00733",
+  "title": "Buffer Sizing in Internet Routers",
+  "year": 2008,
+  "journal": "Journal of Software",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.comcom.2008.08.007",
+  "title": "Fair bandwidth sharing and delay differentiation: Joint packet scheduling with buffer management",
+  "year": 2008,
+  "journal": "Computer Communications",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/icc.2009.5199079",
+  "title": "Improving Throughput in High Bandwidth-Delay Product Networks with Random Packet Losses",
+  "year": 2009,
+  "journal": "2009 IEEE International Conference on Communications",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/icccn.2007.4317879",
+  "title": "Packet Scheduling with Buffer Management for Fair Bandwidth Sharing and Delay Differentiation",
+  "year": 2007,
+  "journal": "2007 16th International Conference on Computer Communications and Networks",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/icma.2007.4304112",
+  "title": "Performance-Driven Routing Tree Construction with Buffer Insertion, Wire Sizing under RLC Delay Model",
+  "year": 2007,
+  "journal": "2007 International Conference on Mechatronics and Automation",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/s11801-021-0125-3",
+  "title": "Research on slow light transmission with wide bandwidth and large normalized delay bandwidth product",
+  "year": 2021,
+  "journal": "Optoelectronics Letters",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1063/1.5023684",
+  "title": "A polarization independent electromagnetically induced transparency-like metamaterial with large group delay and delay-bandwidth product",
+  "year": 2018,
+  "journal": "Journal of Applied Physics",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/allerton.2014.7028582",
+  "title": "Right buffer sizing matters: Stability, queuing delay and traffic burstiness in compound TCP",
+  "year": 2014,
+  "journal": "2014 52nd Annual Allerton Conference on Communication, Control, and Computing (Allerton)",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.3788/col202624.030002",
+  "title": "Slow-light grating waveguide with a large delay-bandwidth product based on degenerate band-edge resonance",
+  "year": 2026,
+  "journal": "Chinese Optics Letters",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/978-0-387-34949-7_22",
+  "title": "A new congestion control framework for large bandwidth-delay product networks",
+  "year": 1995,
+  "journal": "High Performance Networking",
+  "type": "book-chapter",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/267665.267703",
+  "title": "Concurrent transistor sizing and buffer insertion by considering cost-delay tradeoffs",
+  "year": 1997,
+  "journal": "Proceedings of the 1997 international symposium on Physical design  - ISPD '97",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/3375235",
+  "title": "Proceedings of the 2019 Workshop on Buffer Sizing",
+  "year": 2019,
+  "journal": "",
+  "type": "proceedings",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.ejor.2006.03.020",
+  "title": "Buffer sizing in multi-product multi-reactor batch processes: Impact of allocation and campaign sizing policies",
+  "year": 2007,
+  "journal": "European Journal of Operational Research",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/cdc.2004.1429319",
+  "title": "Strategies for distributed bandwidth control in communication networks with high bandwidth-delay product",
+  "year": 2004,
+  "journal": "2004 43rd IEEE Conference on Decision and Control (CDC) (IEEE Cat. No.04CH37601)",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/icton.2012.6253924",
+  "title": "Delay bandwidth product enhanced slow light in photonic crystal waveguides",
+  "year": 2012,
+  "journal": "2012 14th International Conference on Transparent Optical Networks (ICTON)",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1364/ao.462016",
+  "title": "Photonic Moiré lattice waveguide with a large slow light bandwidth and delay-bandwidth product",
+  "year": 2022,
+  "journal": "Applied Optics",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/dtis.2008.4540218",
+  "title": "Interconnect sizing and spacing with consideration of buffer insertion for simultaneous crosstalk-delay optimization",
+  "year": 2008,
+  "journal": "2008 3rd International Conference on Design and Technology of Integrated Systems in Nanoscale Era",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/icon.2007.4444117",
+  "title": "Improving Congestion Window Growth in Large Bandwidth Delay Product Networks",
+  "year": 2007,
+  "journal": "2007 15th IEEE International Conference on Networks",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/s11468-014-9707-2",
+  "title": "Ultracompact Slow Surface Plasmon Polaritons Superlattice with Broad Bandwidth and Super-High Normalized Delay-Bandwidth Product",
+  "year": 2014,
+  "journal": "Plasmonics",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1145/3375235.3375241",
+  "title": "Buffer sizing and Video QoE Measurements at Netflix",
+  "year": 2019,
+  "journal": "Proceedings of the 2019 Workshop on Buffer Sizing",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.ieri.2014.09.070",
+  "title": "Achieve Significant Throughput Gains in Wireless Networks with Large Delay-Bandwidth Product",
+  "year": 2014,
+  "journal": "IERI Procedia",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1109/glocom.2009.5425383",
+  "title": "General Congestion Control for High Bandwidth-Delay Product Networks",
+  "year": 2009,
+  "journal": "GLOBECOM 2009 - 2009 IEEE Global Telecommunications Conference",
+  "type": "proceedings-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.comnet.2006.11.010",
+  "title": "An explicit router feedback framework for high bandwidth-delay product networks",
+  "year": 2007,
+  "journal": "Computer Networks",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.comcom.2013.02.006",
+  "title": "Adaptive explicit congestion control based on bandwidth estimation for high bandwidth-delay product networks",
+  "year": 2013,
+  "journal": "Computer Communications",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1007/3-540-47728-4_22",
+  "title": "A Buffer-Management Scheme for Bandwidth and Delay Differentiation Using a Virtual Scheduler",
+  "year": 2001,
+  "journal": "Lecture Notes in Computer Science",
+  "type": "book-chapter",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1103/physreva.75.053803",
+  "title": "Delay-bandwidth product of electromagnetically induced transparency media",
+  "year": 2007,
+  "journal": "Physical Review A",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ },
+ {
+  "doi": "10.1016/j.comcom.2016.11.007",
+  "title": "Adaptive low-priority congestion control for high bandwidth-delay product and wireless networks",
+  "year": 2017,
+  "journal": "Computer Communications",
+  "type": "journal-article",
+  "queries": [
+   "buffer sizing bandwidth-delay product"
+  ]
+ }
+]

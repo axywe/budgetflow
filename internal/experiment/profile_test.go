@@ -26,6 +26,24 @@ func TestParseProfileAndCalibrationTargets(t *testing.T) {
 	}
 }
 
+func TestParseProfileReadsBottleneckQueue(t *testing.T) {
+	profile, err := ParseProfile(strings.NewReader(`{
+	  "name":"wan-bdp","rtt_ms":80,"rtt_jitter_ms":0,
+	  "bandwidth_mbit":50,"loss_percent":0,"queue_packets":1000,"queue_ms":80
+	}`))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if profile.QueueMillis != 80 {
+		t.Fatalf("queue_ms = %v, want 80", profile.QueueMillis)
+	}
+	if _, err := ParseProfile(strings.NewReader(`{
+	  "name":"wan","rtt_ms":80,"bandwidth_mbit":50,"queue_packets":1000,"queue_ms":-1
+	}`)); err == nil {
+		t.Fatal("a negative queue_ms was accepted")
+	}
+}
+
 func TestCalibrationGrantIsQuantisedToWholeFrames(t *testing.T) {
 	for _, c := range []struct {
 		name      string

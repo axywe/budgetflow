@@ -240,6 +240,12 @@ type criteriaConfig struct {
 	MinGoodputMbps      map[string]float64
 	ExpectedGoodputMbps map[string]float64
 	GoodputTolerance    float64
+	// LinkFloorMbps is the floor from the shaped link alone; StreamFloorCapMbps
+	// bounds it by what one stream reaches under the credit-renewal model at
+	// the profile's RTT. Both are kept so that sharing can be applied to the
+	// link part only.
+	LinkFloorMbps      map[string]float64
+	StreamFloorCapMbps map[string]float64
 }
 
 func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxWindow, frame uint64) criteriaConfig {
@@ -248,6 +254,8 @@ func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxW
 		MinGoodputMbps:      make(map[string]float64),
 		ExpectedGoodputMbps: make(map[string]float64),
 		GoodputTolerance:    0.20,
+		LinkFloorMbps:       make(map[string]float64),
+		StreamFloorCapMbps:  make(map[string]float64),
 	}
 	if mode == "calibrate" {
 		cfg.ExpectedGoodputMbps = experiment.CalibrationTargets(profile, minWindow, maxWindow,
@@ -260,7 +268,13 @@ func criteriaFor(mode string, profile experiment.NetworkProfile, minWindow, maxW
 	// expected result rather than a broken run.
 	if profile.BandwidthMbit > 0 {
 		cfg.RequireContention["static-large"] = true
-		cfg.MinGoodputMbps["static-large"] = profile.BandwidthMbit * 0.70
+		// At long RTTs one static-large stream is limited by credit renewal
+		// (one grant per RTT), not by the link, so the floor follows the model.
+		streamCap := 0.70 * experiment.CalibrationTargets(profile, minWindow, maxWindow,
+			frame, flow.DefaultConfig().UpdateThreshold)["static-large"]
+		cfg.LinkFloorMbps["static-large"] = profile.BandwidthMbit * 0.70
+		cfg.StreamFloorCapMbps["static-large"] = streamCap
+		cfg.MinGoodputMbps["static-large"] = min(profile.BandwidthMbit*0.70, streamCap)
 	}
 	return cfg
 }
@@ -277,7 +291,13 @@ func applyScenarioCriteria(cfg *criteriaConfig, scenario *workload.Scenario, max
 	// The floor is checked on one task, but concurrent bulk streams share the shaped link.
 	if shares := bulkTaskCount(scenario); shares > 1 {
 		for policy, floor := range cfg.MinGoodputMbps {
-			cfg.MinGoodputMbps[policy] = floor / float64(shares)
+			link, hasLink := cfg.LinkFloorMbps[policy]
+			streamCap, hasCap := cfg.StreamFloorCapMbps[policy]
+			if !hasLink || !hasCap {
+				cfg.MinGoodputMbps[policy] = floor / float64(shares)
+				continue
+			}
+			cfg.MinGoodputMbps[policy] = min(link/float64(shares), streamCap)
 		}
 	}
 }

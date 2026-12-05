@@ -1,0 +1,22 @@
+index,year,title,venue,doi,queries,reason,already_cited
+0,1994,Credit-based flow control for ATM networks,"Proceedings of the conference on Communications architectures, protocols and applications  - SIGCOMM '94",10.1145/190314.190324,credit-based flow control,credit-based FC (ATM); same work as 1,True
+1,1994,Credit-based flow control for ATM networks,ACM SIGCOMM Computer Communication Review,10.1145/190809.190324,credit-based flow control,credit-based FC (ATM),True
+2,1995,Credit-based flow control for ATM networks,IEEE Network,10.1109/65.372658,credit-based flow control,credit-based FC overview (IEEE Network),False
+3,1995,Integration of rate and credit schemes for ATM flow control,IEEE Network,10.1109/65.372659,credit-based flow control,rate vs credit ATM flow control,False
+12,1998,Virtual-credit: Efficient end-to-end credit based flow control,DIMACS Series in Discrete Mathematics and Theoretical Computer Science,10.1090/dimacs/045/01,credit-based flow control,end-to-end credit-based FC,False
+13,1998,A fair buffer allocation scheme,Computer Communications,10.1016/s0140-3664(97)00175-8,shared buffer allocation,fair buffer allocation,False
+18,1999,Convergence of a dynamic policy for buffer management in shared buffer ATM switches,Performance Evaluation,10.1016/s0166-5316(99)00021-8,shared buffer allocation,shared-buffer ATM switch policy,False
+19,1999,Optimal buffer management policies for shared-buffer ATM switches,IEEE/ACM Transactions on Networking,10.1109/90.793030,shared buffer allocation,optimal shared-buffer management (ToN),False
+23,2000,A credit-based flow control algorithm for broadband access networks,Computer Networks,10.1016/s1389-1286(00)00108-0,credit-based flow control,"credit-based FC, access networks",False
+36,2004,Proxy-Assisted TCP Maximum Receive Window Control in Split-TCP Capable GEO Satellite Networks,22nd AIAA International Communications Satellite Systems Conference &amp; Exhibit 2004 (ICSSC),10.2514/6.2004-3209,receive window autotuning,TCP max receive window control (proxy),False
+41,2005,Queueing network models of credit-based flow control,Computers &amp; Mathematics with Applications,10.1016/j.camwa.2005.04.008,credit-based flow control,queueing models of credit-based FC,False
+51,2006,PERFORMANCE ANALYSIS OF CREDIT-BASED FLOW CONTROL IN INFINIBAND INTERCONNECTION NETWORKS,Journal of Interconnection Networks,10.1142/s0219265906001843,credit-based flow control,credit-based FC InfiniBand,False
+72,2008,An investigation of credit-based flow control protocols,Proceedings of the First International ICST Conference on Simulation Tools and Techniques for Communications Networks and Systems,10.4108/icst.simutools2008.2998,credit-based flow control,credit-based FC protocols,False
+90,2009,Buffer management for lossless service in shared buffer switches,Journal of Parallel and Distributed Computing,10.1016/j.jpdc.2009.06.006,shared buffer allocation,lossless shared-buffer switches,False
+138,2014,Shaping HTTP adaptive streams using receive window tuning method in home gateway,2014 IEEE 33rd International Performance Computing and Communications Conference (IPCCC),10.1109/pccc.2014.7017042,receive window autotuning,receive-window tuning for HTTP adaptive streams,False
+158,2015,On the design of a new dynamic credit-based end-to-end flow control mechanism for HPC clusters,Parallel Computing,10.1016/j.parco.2015.03.006,credit-based flow control,dynamic credit-based end-to-end FC (HPC),False
+206,2019,Buffer Sizing Experiments at Facebook,Proceedings of the 2019 Workshop on Buffer Sizing,10.1145/3375235.3375244,buffer sizing bandwidth-delay product,buffer sizing at Facebook,False
+208,2019,Buffer sizing and Video QoE Measurements at Netflix,Proceedings of the 2019 Workshop on Buffer Sizing,10.1145/3375235.3375241,buffer sizing bandwidth-delay product,buffer sizing at Netflix,False
+210,2020,Flow Control in the Context of the Multiplexed Transport Protocol QUIC,2020 IEEE 45th Conference on Local Computer Networks (LCN),10.1109/lcn48667.2020.9314796,QUIC flow control,QUIC flow control (LCN 2020),True
+213,2020,Analysis and Evaluation of HTTP/2 Flow Control Algorithm for IoT,2020 IEEE Colombian Conference on Communications and Computing (COLCOM),10.1109/colcom50121.2020.9219755,HTTP/2 flow control,HTTP/2 flow control algorithm evaluation,False
+246,2022,Enhanced Flow Control for Low Latency in QUIC,Energies,10.3390/en15124241,QUIC flow control,QUIC flow control (Lee & An),True
