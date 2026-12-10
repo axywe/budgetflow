@@ -1,6 +1,6 @@
 # budgetflow
 
-**Adaptive Receive-Credit Management under a Fixed Memory Budget in a
+**Adaptive Receive-Credit Management under a Fixed Aggregate Credit Budget in a
 Multiplexed TCP Tunnel**
 
 A multiplexed TCP tunnel in Go with two level receive flow control, a hard

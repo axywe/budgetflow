@@ -33,7 +33,7 @@
 \widowpenalty=10000
 \displaywidowpenalty=10000
 
-\title{Adaptive Receive-Credit Management under a Fixed Memory Budget
+\title{Adaptive Receive-Credit Management under a Fixed Aggregate Credit Budget
 in a Multiplexed TCP Tunnel}
 \author{Dmitrii~Turunov\\
 Seidenberg School of Computer Science and Information Systems, Pace University\\
@@ -44,14 +44,16 @@ Thesis proposal, CS~693: Thesis~I. Advisor: Prof.~Lixin~Tao}
 \maketitle
 
 \begin{abstract}
-Multiplexed transports such as HTTP/2, QUIC, yamux, and SSH share one
-receive budget among streams whose consumption rates change over time.
-Receive-window autotuners only grow, so a stream that slows after growth
-keeps a large target, and under QUIC-style monotone limits granted credit
-cannot be revoked. Earlier schemes that reclaim credit rely on synchronized
-reallocation, which these limits rule out. This proposal studies how a
-receiver should size per-stream targets under a fixed shared budget in this
-setting, using a multiplexed TLS/TCP tunnel that carries SSH, web, and
+Multiplexed transports such as HTTP/2, QUIC, yamux, and SSH carry many
+logical streams over one connection, and the receiver must bound the memory
+these streams occupy while their consumption rates change over time. The
+receive-window autotuners of Google QUIC, quic-go, and yamux only grow, so a
+stream that slows after growth keeps a large target, and under QUIC-style
+monotone limits granted credit cannot be revoked. Existing reductions act on
+a whole connection or rely on the sender returning credit; none targets one
+stream under a fixed aggregate budget. This proposal studies how a
+receiver should size per-stream targets under a fixed aggregate
+receive-credit budget in this setting, using a multiplexed TLS/TCP tunnel that carries SSH, web, and
 download traffic. The proposed controller extends growth-only autotuning
 with backoff on buffered-data age and local socket-write stalls. An
 analytical bound shows that backoff reclaims credit no faster than the slow
@@ -74,51 +76,68 @@ QUIC, shared buffer allocation.
 \section{Introduction}
 
 Multiplexed transports such as HTTP/2, QUIC, gRPC, yamux, and SSH carry many
-logical streams over one connection, and the receiver shares one receive
-budget among streams whose consumption rates differ widely. This thesis
+logical streams over one connection, and the receiver must bound the memory
+used by streams whose consumption rates differ widely. This thesis
 studies the problem in a remote-access tunnel: a local SOCKS5 agent carries
 SSH sessions, web requests, and downloads over one TLS/TCP connection to a
 gateway. A user can keep an SSH session active while a download's reader slows
 or pauses, and both streams draw on the same receive credit. A large window
 supports fast delivery on a high-RTT path, but a consumer that slows after
-growth may retain substantial authorization while competing streams need
-shared credit.
+growth may keep a large target, and the payload it has received but not
+released fills the shared budget that competing streams need.
 
 Existing mechanisms address parts of this setting. Credit-based ATM flow
-control divides one receiver buffer among virtual connections and reclaims
-allocation through synchronized reallocation
-\parencite{kung1994credit,kung1995receiver}. Shared-memory switches bound each
-queue by a threshold on unused memory or by occupancy and drain time
-\parencite{choudhury1998dynamic,addanki2022abm}. Receive-window autotuners
-grow a window toward the bandwidth-delay product
+control divides one receiver buffer among virtual connections and adapts each
+allocation to the connection's measured bandwidth
+\parencite{kung1994credit,kung1995receiver}, and a dynamic credit scheme for
+HPC clusters moves credit from idle senders to active ones
+\parencite{prades2015dynamic}. Shared-memory switches bound each queue by a
+threshold on unused memory or by occupancy and drain time
+\parencite{choudhury1998dynamic,addanki2022abm}. Socket-buffer and
+receive-window autotuners size a window toward the bandwidth-delay product
 \parencite{semke1998automatic,fisk2001drs,gquic-flowcontrol,quicgo-flowcontrol,yamux-src},
-and gRPC lowers a transport-wide target under memory pressure
-\parencite{grpc-core-flowcontrol}.
+and gRPC C-core sets a transport-wide target from a BDP estimate and memory
+pressure \parencite{grpc-core-flowcontrol}. Recent implementations also lower
+windows: Quinn can shrink a connection's receive window and let future
+releases absorb the difference \parencite{quinn-proto}, and xray-rust holds
+lagging readers to a share of a receive budget shared by concurrent HTTP/3
+download connections \parencite{xray-rust}.
 
-Each family has a limitation in this setting. The autotuners only grow, so a
-stream that slows after growth keeps its large target. ATM reclamation relies
-on a synchronization protocol that the monotone absolute limits of QUIC-style
-flow control rule out. Switch thresholds act by blocking or dropping arrivals,
-which a tunnel cannot do with payload it has accepted. gRPC lowers one window
-shared by all streams and cannot single out the stream that slowed.
+Each family has a limitation in this setting. The autotuners of Google QUIC,
+quic-go, and yamux only grow, so a stream that slows after growth keeps its
+large target. \textcite{kung1994credit} already observed that a connection
+which receives a large allocation and then blocks keeps occupying receiver
+memory while its cells drain. The receiver-oriented scheme of Kung and Chang
+lowers an allocation through synchronized reallocation, and the HPC scheme
+asks a sender to return credit it has not used; QUIC-style monotone absolute
+limits allow neither. Switch thresholds act by blocking or dropping arrivals,
+which a tunnel cannot do with payload it has accepted. gRPC C-core's
+memory-pressure path lowers the initial window of every stream through
+\texttt{SETTINGS}. Quinn's reduction applies to a whole connection, and
+xray-rust's budget acts per connection, without a bound on what a reduction
+reclaims or a measurement of its effect on interactive traffic.
 
 The cost of this limitation appears in real traffic. On public MAWI backbone
 traces, the receive window was the limiting factor in over 32\% of analyzed
 flow intervals \parencite{bauer2021scalable}, and in earlier MAWI traces most
 host-limited traffic was limited on the receiver side
 \parencite{araujo2017rate}. In Google's deployment, 4.6\% of TCP video
-connections were limited by the client's receive window
-\parencite{langley2017quic}. Over-subscribed receiver buffers can starve
-competing connections \parencite{fisk2001drs}. These measurements concern TCP
-receive windows; the multiplexed case adds a shared budget, in which one
-stream's retained credit is unavailable to the others.
+connections examined over one week were limited by the client's receive
+window \parencite{langley2017quic}. Over-subscribed receiver buffers can
+starve competing connections \parencite{fisk2001drs}. These figures come from
+single TCP connections and motivate receive-side flow control; they do not
+show how often a stream slows inside a multiplexed connection. With a shared
+budget, payload that one stream has received but not released is unavailable
+to the others.
 
 The open problem is therefore how a receiver should size per-stream receive
 targets under a fixed shared budget when consumption rates change over time
 and granted credit cannot be revoked. Among the works surveyed in
-Section~\ref{sec:survey}, none both shrinks a per-stream target after growth
-and operates under non-revocable monotone limits with a shared budget, and
-none quantifies how much such backoff can reclaim.
+Section~\ref{sec:survey}, the closest mechanisms lower a whole-connection
+window or hold back lagging connections under a shared budget. None lowers
+the target of an individual stream inside one connection under a fixed
+aggregate budget and monotone limits, bounds how much such backoff can
+reclaim, or measures its effect on competing interactive traffic.
 
 The thesis addresses three research questions:
 
@@ -167,8 +186,8 @@ The receiver thereby bounds how much data it may have to hold.
 
 HTTP/2 and QUIC are modern examples of stream-level and connection-level
 flow control \parencite{rfc9113,rfc9000}. A stream limit bounds what one
-stream may send; a connection limit bounds all streams together, so that a
-slowly draining stream cannot consume the entire connection's receive buffer
+stream may send, so that a slowly draining stream cannot consume the entire
+connection's receive buffer; a connection limit bounds all streams together
 \parencite{langley2017quic}. HTTP/2 permits changing active stream
 windows through \texttt{SETTINGS\_INITIAL\_WINDOW\_SIZE}, including reductions;
 the receiver must still tolerate previously permitted data. QUIC advertises
@@ -216,7 +235,13 @@ measures flow-control effects in multiplexed transports. The 40 most
 relevant records of each query gave 320 records with 319 unique DOIs, of
 which 20 works passed screening on title. Crossref matches keywords loosely,
 so most retrieved records came from unrelated fields. A separate search for
-measurements of receiver-limited traffic added the trace studies of Section~\ref{sec:survey-slow}.
+measurements of receiver-limited traffic added the trace studies of
+Section~\ref{sec:survey-slow}, and a search of open-source QUIC, HTTP/2, and
+proxy implementations for receive-window reduction added
+\textcite{quinn-proto}, \textcite{xray-rust}, and \textcite{grpc-go-perf};
+a search for dynamic credit allocation in HPC interconnects and stream
+processing added
+\textcite{prades2015dynamic} and \textcite{gencer2021jet}.
 
 \subsection{Credit-Based and Shared-Buffer Allocation}
 
@@ -225,7 +250,9 @@ Networks} by \textcite{kung1994credit}. The authors
 studied several virtual connections that share one receiver buffer. The
 amount of credit for each connection can increase or decrease depending on
 its traffic. They also studied cases where a connection first receives a
-large allocation and later becomes blocked.
+large allocation and later becomes blocked: its cells continue to occupy
+receiver memory for some time, and the authors limit the damage with a
+minimum credit per connection and less aggressive adaptation as memory fills.
 
 \textcite{kung1995receiver} permit allocation decreases through
 synchronized replacement intervals: the sender applies the difference
@@ -233,8 +260,17 @@ between new and current allocations to its credit balance. This reduces
 sender entitlement while previously buffered or in-flight cells still
 require storage.
 
-With QUIC-like monotonic absolute limits, allocation decreases instead take
-effect through future replenishment and subsequent consumption.
+\textcite{prades2015dynamic} share one receive mailbox among all senders of
+an HPC process. The receiver measures how quickly each sender consumes its
+credit quota, moves quota from the least recently active senders to active
+ones by returning fewer credits, and can send a compulsory request that makes
+a sender return credit it holds but has not used. On a 64-node EXTOLL cluster
+the dynamic scheme needed about a quarter of the buffer resources of a static
+partition for similar overhead.
+
+With QUIC-like monotonic absolute limits, neither synchronized replacement
+nor compulsory return is available, and an allocation decrease takes effect
+only through future replenishment and subsequent consumption.
 
 The same distinction appears in shared-memory packet switches.
 \textcite{choudhury1998dynamic} set each output queue's length threshold in
@@ -254,7 +290,8 @@ queue occupancy and queue drain time, and evaluate the scheme by the
 with web-search and incast traffic.
 
 The best results in this theme reclaim allocation by synchronization
-\parencite{kung1995receiver} or bound queues at admission
+\parencite{kung1995receiver} or by compulsory credit return
+\parencite{prades2015dynamic}, or bound queues at admission
 \parencite{choudhury1998dynamic,addanki2022abm}. Neither mechanism is
 available to a receiver whose advertised limits only grow and which must keep
 accepted payload.
@@ -291,27 +328,48 @@ The libp2p Go implementation grows a window when a renewal epoch completes
 within four RTTs and can reserve increases through an optional memory
 manager \parencite{libp2p-go-yamux-src}. gRPC C-core sets a transport-wide
 target from a BDP estimate and memory pressure and propagates reductions
-through \texttt{SETTINGS}, which shifts every stream window by the same delta
-\parencite{grpc-core-flowcontrol}.
+through \texttt{SETTINGS}, which shifts every stream window by the same delta,
+while each stream's own updates still follow its reads
+\parencite{grpc-core-flowcontrol}. gRPC-Go made connection-level window
+updates independent of application reads, so that one slow or idle stream
+cannot stall the others, and kept stream-level updates tied to reads
+\parencite{grpc-go-perf}.
 
-For SSH, \textcite{rapier2008hpnssh} show that a static 64~KiB channel window
-caps throughput on long paths. HPN-SSH sizes the channel window from the TCP
+Some implementations lower a window after growth. Quinn lets an application
+shrink a connection's receive window: the shrink is recorded as a debt that
+later releases repay before the connection limit grows again
+\parencite{quinn-proto}. xray-rust divides a 16~MiB receive budget among
+concurrent HTTP/3 download connections; a connection whose reader has fallen
+behind for four 64~KiB samples and two round trips is held to its share for
+future grants, credit already granted is never withdrawn, and the report
+measures memory and throughput \parencite{xray-rust}. Outside transports,
+Hazelcast Jet sizes the receive window of its stream-processing edges from
+the receiver's event-processing rate, so the window shrinks and expands with
+that rate \parencite{gencer2021jet}.
+
+For SSH, \textcite{rapier2008hpnssh} show that OpenSSH's channel window,
+statically 128~KiB with at most 64~KiB outstanding, caps throughput on long
+paths. HPN-SSH sizes the channel window from the TCP
 receive window and re-queries it every RTT, so the window grows with the
 kernel's and does not shrink; the authors also note that oversized buffers
 can hurt interactive sessions.
 
 The best result in this theme is growth that tracks the BDP, from Dynamic
-Right-Sizing to the QUIC and yamux autotuners. All of them keep a grown
-target after the reader slows; only gRPC lowers a target, and it lowers one
-shared by all streams.
+Right-Sizing to the QUIC and yamux autotuners, which keep a grown target
+after the reader slows. Reductions appear in three forms: gRPC C-core lowers
+the initial window of all streams, Quinn lowers a whole-connection window,
+and xray-rust and Jet follow the reader's rate per connection or per edge.
+None of them bounds what a reduction can reclaim under monotone limits.
 
 \subsection{Multiplexed-Stream Flow Control and Its Performance}
 
 \textcite{marx2020multiplexing} compare stream multiplexing across ten QUIC
-implementations. In one of them, with per-stream limits equal to the
-connection limit, a single stream buffered up to the whole connection window
-and starved the other nine streams until a connection update; its
-implementers suggested capping per-stream buffering.
+implementations. In one of them, mvfst, with per-stream limits equal to the
+1~MiB connection limit, the server buffered the first 1,000,000-byte file
+entirely, gave the second stream the remaining 48,576 bytes, and left the
+other eight waiting until a connection update; setting each stream limit to
+a quarter of the connection limit restored round-robin multiplexing from the
+start.
 
 \textcite{marx2020diversity} document substantial variation in QUIC
 flow-control update behavior across implementations. Their findings motivate
@@ -319,7 +377,8 @@ fixing update timing, accounting, and scheduling across policy comparisons.
 
 \textcite{volodina2020flow} show that QUIC credit renewal at half of the
 initial credit can deliver only half a window per RTT, and fix it by sending
-the update one segment earlier. They also note that a smaller advertised QUIC
+the update one packet earlier and raising the limit by the difference between
+the initial credit and the threshold. They also note that a smaller advertised QUIC
 limit has no effect, whereas SCTP lets a receiver renege on accepted data.
 
 \textcite{lee2022enhanced} select the growth factor of a QUIC receive window
@@ -336,8 +395,8 @@ in this thesis fix transport behavior and vary only the receive-credit
 policy.
 
 Measurement studies show how strongly configuration shapes such comparisons.
-\textcite{kakhki2017quic} found that a conservative window limit made earlier
-QUIC evaluations misleading on high-bandwidth paths.
+\textcite{kakhki2017quic} found that a conservative maximum congestion window
+made earlier QUIC evaluations misleading on high-bandwidth paths.
 \textcite{wolsing2019performance} show that tuning TCP parameters alone
 yields significant improvements in a TCP and QUIC comparison.
 \textcite{wang2014spdy} sweep network parameters, TCP settings, and page
@@ -346,25 +405,28 @@ These studies motivate fixed, reported parameters and controlled sweeps in
 the evaluation of this thesis.
 
 The best result in this theme is the evidence that one stream can monopolize
-a shared connection window \parencite{marx2020multiplexing}; the proposed
-remedies cap or slow growth, and none shrinks a grown per-stream target.
+a shared connection window \parencite{marx2020multiplexing}; the remedies
+proposed there cap or slow growth.
 
 \subsection{Slow Receivers and Receiver-Limited Traffic}\label{sec:survey-slow}
 
 \textcite{zhang2024quic} find that over fast networks the QUIC and HTTP/3
 stack loses up to 45.2\% of the data rate of TCP and HTTP/2, and identify
-receiver-side processing as the root cause, a real-world form of a slow
-consumer. Passive measurements show that receive windows limit a substantial
+receiver-side packet and acknowledgment processing as the root cause. That
+bottleneck lies in the receiving host's network stack; the slow consumer
+studied here is an application that reads slowly from its socket. Passive measurements show that receive windows limit a substantial
 share of real TCP traffic. \textcite{zhang2002characteristics} found
 congestion and receiver window limits to be the most frequent causes of flow
 rate limits in their traces. On MAWI traces from 2007--2011, host-limited
 traffic carried 14--22\% of inbound bytes, most of it limited on the receiver
 side \parencite{araujo2017rate}, and on 2019 MAWI traces the receive window
 limited over 32.1\% of analyzed flow intervals \parencite{bauer2021scalable}.
-\textcite{langley2017quic} report that 4.6\% of TCP video connections in
-Google's deployment were limited by the client's receive window.
+\textcite{langley2017quic} report that 4.6\% of the TCP video connections
+examined over one week in Google's deployment were limited by the client's
+receive window.
 
-These results measure single TCP connections. Several attribute receiver
+Apart from the stack comparison of \textcite{zhang2024quic}, these results
+measure single TCP connections. Several attribute receiver
 limits to conservative buffer sizes, and none observes how a slowed stream's
 credit affects other streams sharing a budget.
 
@@ -374,9 +436,11 @@ Table~\ref{tab:related-control} compares the closest mechanisms by
 whether they share a budget, whether a target can shrink, and whether
 granted credit can be revoked. In the QUIC rows the connection limit itself
 grows, and yamux has no connection-level limit; in this thesis the aggregate
-budget is fixed. No prior row combines a shared budget, a
-target that can shrink after growth, and non-revocable credit, and no prior
-work quantifies how much backoff can reclaim under these limits.
+budget is fixed. Prior rows whose target can shrink either control a
+different resource, such as switch queues or sender socket buffers, revoke
+unused credit with the sender's cooperation, or act on a whole connection. No
+prior row lowers the target of one stream inside a connection under a fixed
+aggregate budget, and none bounds what such a reduction can reclaim.
 
 \begin{table}[!htbp]
 \caption{Comparison of Shared-Budget and Receive-Window Mechanisms}
@@ -410,7 +474,7 @@ work quantifies how much backoff can reclaim under these limits.
 \raggedright Switch queues &
 \raggedright Yes &
 \raggedright Yes; threshold proportional to unused memory &
-\raggedright No; an over-threshold queue only drains &
+\raggedright N/A; admission threshold, no receive credit &
 \raggedright Unused shared memory &
 \raggedright Fluid analysis; cell-level simulation &
 \raggedright Limits packet admission at a switch and drops excess; a tunnel cannot drop accepted stream data \tabularnewline
@@ -419,7 +483,7 @@ work quantifies how much backoff can reclaim under these limits.
 \raggedright Switch buffer &
 \raggedright Yes &
 \raggedright Yes &
-\raggedright No credit; admission control &
+\raggedright N/A; admission control, no receive credit &
 \raggedright Occupancy and queue drain time &
 \raggedright ns-3 simulation; web-search and incast &
 \raggedright Same as above; no end-to-end credit \tabularnewline
@@ -428,7 +492,7 @@ work quantifies how much backoff can reclaim under these limits.
 \raggedright TCP sender buffer &
 \raggedright Yes &
 \raggedright Yes, with hysteresis &
-\raggedright No; reductions take effect as data is acknowledged &
+\raggedright N/A; sender socket memory; reductions take effect as data is acknowledged &
 \raggedright Congestion window and fair share of the memory pool &
 \raggedright NetBSD implementation on live paths &
 \raggedright Sender-side socket memory, not receive authorization across multiplexed streams \tabularnewline
@@ -478,6 +542,33 @@ work quantifies how much backoff can reclaim under these limits.
 \raggedright None published &
 \raggedright Shrinks only the target shared by all streams \tabularnewline
 \addlinespace
+\raggedright Prades et al.\par\parencite{prades2015dynamic} &
+\raggedright HPC mailbox &
+\raggedright Yes; one mailbox &
+\raggedright Yes; quota moves to active senders &
+\raggedright Yes; compulsory return of unused credit &
+\raggedright Time to consume the credit quota &
+\raggedright 64-node cluster; MPI benchmarks &
+\raggedright Relies on the sender returning credit, which monotone limits rule out \tabularnewline
+\addlinespace
+\raggedright Quinn\par\parencite{quinn-proto} &
+\raggedright QUIC connection &
+\raggedright Connection window &
+\raggedright Yes, by API; later releases repay the shrink &
+\raggedright No &
+\raggedright None; set by the application &
+\raggedright None published &
+\raggedright Whole-connection window; no per-stream policy \tabularnewline
+\addlinespace
+\raggedright xray-rust\par\parencite{xray-rust} &
+\raggedright HTTP/3 download connections &
+\raggedright Yes; 16~MiB budget &
+\raggedright Yes; lagging readers held to a share &
+\raggedright No &
+\raggedright Reader behind for four 64~KiB samples and two RTTs &
+\raggedright Memory and throughput benchmark &
+\raggedright Per connection; no reclamation bound or interactive-latency measurement \tabularnewline
+\addlinespace
 \raggedright Lee and An\par\parencite{lee2022enhanced} &
 \raggedright QUIC stream &
 \raggedright Allocation upper bounds &
@@ -501,8 +592,9 @@ work quantifies how much backoff can reclaim under these limits.
 \end{table}
 
 \begin{samepage}
-The closest design reference is rust-yamux's retained-maximum
-autotuner. This thesis examines a stream-local backoff extension driven by
+The closest mechanisms are xray-rust's lag-based budget across connections
+and Quinn's connection-window reduction; the closest per-stream design is
+rust-yamux's retained-maximum autotuner. This thesis examines a stream-local backoff extension driven by
 buffered-data age and local-write stalls after growth. The analytical model
 and controlled experiments characterize its credit recovery, competing
 delivery and interactive latency under a fixed aggregate authorization budget.
@@ -510,8 +602,8 @@ delivery and interactive latency under a fixed aggregate authorization budget.
 \end{samepage}
 
 The survey establishes that prior mechanisms either reclaim credit through
-synchronization, bound queues at admission, or grow windows without
-shrinking a grown per-stream target. The next section formalizes the problem
+synchronization or compulsory return, bound queues at admission, grow
+windows without shrinking them, or lower a window for a whole connection. The next section formalizes the problem
 this leaves open.
 
 \section{Problem Formulation}\label{sec:problem}
@@ -1347,7 +1439,8 @@ to hold transport, scheduling, and accounting fixed. E8 compares against a
 real implementation's default autotuning.
 
 \textbf{Release measurement.} Release counts bytes accepted by the local
-socket, whose buffers are fixed at 64~KiB; kernel buffering therefore shifts
+socket. Lab runs request 64~KiB socket buffers and the kernel reports
+128~KiB, so kernel buffering shifts
 release slightly ahead of application reading.
 
 \textbf{Single host.} All processes run on one 2-vCPU lab host. Runs record CPU
@@ -1397,7 +1490,9 @@ The observations below give the paired adaptive minus growth-only
 difference as the median and range over the three pairs. Integrated
 commitment covers 30--50~s in decimal MB\(\cdot\)s; fast-stream goodput is
 the combined application bytes of F1 and F2 over the whole 60~s run; SSH
-latency uses nearest-rank medians.
+latency uses nearest-rank medians. Commitment integrates \(E_i\), which
+includes unused permission as well as unreleased payload; \(X_i\) is not
+measured until sender-side telemetry is added.
 
 \begin{itemize}[leftmargin=*, itemsep=2pt]
     \item \textbf{Zero release} (\(\rho=0\)). Commitment stayed constant under
@@ -1417,13 +1512,16 @@ latency uses nearest-rank medians.
 \end{itemize}
 
 In the full-release window the tunnel's PING round trip had a median of
-217~ms under adaptive and 153~ms under growth-only, and SSH commands waited
-no time for receive credit under either policy. The added latency therefore
-arises on the shared path, where SSH data waits behind the downloads, whose
-release in this window rose from 39.4 to 44.9~Mbit/s. The round trip grew
-less in the partial regime although release rose more there, so the cause is
-not yet fully explained; the one-BDP queue point of E3 separates queueing at
-the bottleneck from credit effects.
+217~ms under adaptive and 153~ms under growth-only, and the SSH stream's
+receiver-observed credit wait was zero under both policies. This is
+consistent with increased queueing on the shared path, where SSH data waits
+behind the downloads, whose release in this window rose from 39.4 to
+44.9~Mbit/s. The receiver-observed wait covers stream-level blocking only;
+waits for aggregate credit at the sender are not measured, and the runs
+recorded a median of 99 \texttt{CONNECTION\_BLOCKED} events under growth-only
+and 112 under adaptive in this window. The round trip grew less in the
+partial regime although release rose more there; the one-BDP queue point of
+E3 separates queueing at the bottleneck from credit effects.
 
 Each observation window contained only 11--12 completed SSH commands, so its
 P95 and P99 equal the maximum. Tail latencies require the larger samples
