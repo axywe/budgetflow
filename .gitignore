@@ -36,3 +36,6 @@ __pycache__/
 
 # Publisher and author copies of cited papers; not redistributable
 /docs/related-work/
+
+/docs/*.md
+.DS_Store
