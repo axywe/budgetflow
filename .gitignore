@@ -40,3 +40,6 @@ __pycache__/
 /docs/*.md
 .DS_Store
 /AGENTS.md
+/deploy/README.md
+/experiments/README.md
+/experiments/analysis/README.md

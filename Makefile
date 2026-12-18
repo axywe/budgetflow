@@ -29,7 +29,7 @@ latex:
 	fi
 	@if ! PATH="$(TEX_TOOLS):$$PATH" command -v biber >/dev/null 2>&1; then \
 		echo "make latex: Biber not found on PATH or as $(TEX_TOOLS)/tectonic-biber." >&2; \
-		echo "It must match Tectonic's biblatex version; see AGENTS.md." >&2; \
+		echo "It must match the biblatex version bundled with Tectonic." >&2; \
 		exit 1; \
 	fi
 	mkdir -p docs/tex/build

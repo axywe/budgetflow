@@ -575,7 +575,8 @@ func (r *Receiver) connectionGrantLocked() (Grant, bool) {
 		// A blocked peer is answered once a quantum has been released since the
 		// previous grant. Without this, payload buffered by slow streams can hold
 		// L_sigma - C_sigma at the threshold and stall every stream until a slow
-		// reader releases data (DEFECTS.md section 1.3).
+		// reader releases data. One slow stream holding W_max = M/2 is enough;
+		// several slow streams can reach it together.
 		if !r.connBlocked || r.consumedTotal-r.consumedAtGrant < r.cfg.CreditQuantum {
 			return Grant{}, false
 		}
