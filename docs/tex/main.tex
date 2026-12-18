@@ -45,27 +45,26 @@ Thesis proposal, CS~693: Thesis~I. Advisor: Prof.~Lixin~Tao}
 
 \begin{abstract}
 Multiplexed transports such as HTTP/2, QUIC, yamux, and SSH carry many
-logical streams over one connection, and the receiver must bound the memory
-these streams occupy while their consumption rates change over time. The
+logical streams over one connection, whose consumption rates change over
+time, and the receiver must bound their memory. The
 receive-window autotuners of Google QUIC, quic-go, and yamux only grow, so a
 stream that slows after growth keeps a large target, and under QUIC-style
-monotone limits granted credit cannot be revoked. Existing reductions act on
-a whole connection or rely on the sender returning credit; none targets one
-stream under a fixed aggregate budget. This proposal studies how a
-receiver should size per-stream targets under a fixed aggregate
-receive-credit budget in this setting, using a multiplexed TLS/TCP tunnel that carries SSH, web, and
-download traffic. The proposed controller extends growth-only autotuning
-with backoff on buffered-data age and local socket-write stalls. An
-analytical bound shows that backoff reclaims credit no faster than the slow
-reader releases it: a stalled reader yields nothing. A rate ceiling relates
-the reclaimed allowance to the goodput of competing streams. In a pilot on
-an emulated 80~ms, 50~Mbit/s path with three pairs per regime, backoff
+monotone limits granted credit cannot be revoked. Existing reductions follow
+an explicit application pause, lower a target shared by all streams or a
+whole connection, rely on the sender returning credit, or stop a stream with
+a separate signal. This proposal develops and evaluates a policy that lowers
+the credit target of a stream that has slowed, using the age of its buffered
+data and stalls in local socket writes, under a fixed aggregate credit budget
+and monotone grants, in a multiplexed TLS/TCP tunnel. An analytical bound shows that backoff lowers a
+stream's outstanding authorization no faster than its reader releases data,
+so a stalled reader yields nothing, and a rate ceiling relates competing
+goodput to payload sent but not yet released. In a pilot on
+an emulated 80~ms, 50~Mbit/s path, backoff
 reduced the slowing stream's integrated commitment by 6.4~MB\(\cdot\)s at
 partial release and by 14.0~MB\(\cdot\)s when release exceeded the reference
-amount, and raised the combined goodput of two fast downloads by 2.7 and
-3.5~Mbit/s; at the higher release rate it also raised median SSH latency by
-37~ms. The CS694 evaluation tests these effects across RTTs, budgets, and
-simpler baselines, with ablations.
+amount, and raised fast-stream goodput by 2.7 and 3.5~Mbit/s; at the higher release rate it also raised median SSH latency by
+37~ms. The CS694 evaluation extends these tests across RTTs, budgets, and
+baselines.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -100,8 +99,10 @@ and gRPC C-core sets a transport-wide target from a BDP estimate and memory
 pressure \parencite{grpc-core-flowcontrol}. Recent implementations also lower
 windows: Quinn can shrink a connection's receive window and let future
 releases absorb the difference \parencite{quinn-proto}, and xray-rust holds
-lagging readers to a share of a receive budget shared by concurrent HTTP/3
-download connections \parencite{xray-rust}.
+lagging readers to a share of a soft receive target shared by concurrent
+HTTP/3 download connections \parencite{xray-rust}. Tor, which carries SOCKS streams
+over shared circuits, pauses a stream whose delivery buffer grows with an
+XOFF signal \parencite{tor-cc}.
 
 Each family has a limitation in this setting. The autotuners of Google QUIC,
 quic-go, and yamux only grow, so a stream that slows after growth keeps its
@@ -115,7 +116,8 @@ which a tunnel cannot do with payload it has accepted. gRPC C-core's
 memory-pressure path lowers the initial window of every stream through
 \texttt{SETTINGS}. Quinn's reduction applies to a whole connection, and
 xray-rust's budget acts per connection, without a bound on what a reduction
-reclaims or a measurement of its effect on interactive traffic.
+reclaims or a measurement of its effect on interactive traffic. Tor's XOFF
+stops a stream outright, a signal that monotone credit lacks.
 
 The cost of this limitation appears in real traffic. On public MAWI backbone
 traces, the receive window was the limiting factor in over 32\% of analyzed
@@ -124,7 +126,9 @@ host-limited traffic was limited on the receiver side
 \parencite{araujo2017rate}. In Google's deployment, 4.6\% of TCP video
 connections examined over one week were limited by the client's receive
 window \parencite{langley2017quic}. Over-subscribed receiver buffers can
-starve competing connections \parencite{fisk2001drs}. These figures come from
+starve competing connections \parencite{fisk2001drs}, and in 2019 HTTP/2
+implementations had to be patched against peers that made servers buffer data
+they could not deliver \parencite{netflix2019http2}. These figures come from
 single TCP connections and motivate receive-side flow control; they do not
 show how often a stream slows inside a multiplexed connection. With a shared
 budget, payload that one stream has received but not released is unavailable
@@ -134,8 +138,10 @@ The open problem is therefore how a receiver should size per-stream receive
 targets under a fixed shared budget when consumption rates change over time
 and granted credit cannot be revoked. Among the works surveyed in
 Section~\ref{sec:survey}, the closest mechanisms lower a whole-connection
-window or hold back lagging connections under a shared budget. None lowers
-the target of an individual stream inside one connection under a fixed
+window or hold back lagging connections under a shared budget, and
+multiplexers lower stream windows on an application's pause or when a shared
+BDP target falls. None infers from a stream's own consumption that it has
+slowed and lowers that stream's target inside one connection under a fixed
 aggregate budget and monotone limits, bounds how much such backoff can
 reclaim, or measures its effect on competing interactive traffic.
 
@@ -145,9 +151,10 @@ The thesis addresses three research questions:
     \item \textbf{Analysis.} Under non-revocable credit, how much budget can
     target backoff reclaim, and how fast, as a function of the slow stream's
     release rate?
-    \item \textbf{Effectiveness.} Does backoff improve competing goodput and
-    interactive tail latency over growth-only autotuning and simpler
-    alternatives, and in which release regime?
+    \item \textbf{Effectiveness.} How does backoff change competing goodput
+    and interactive tail latency relative to growth-only autotuning and
+    simpler alternatives, in which release regime, and how does the trade-off
+    between the two depend on the budget relative to the BDP?
     \item \textbf{Cost and robustness.} What does backoff cost streams that
     remain fast, and how sensitive are the results to RTT, budget size, and
     controller parameters?
@@ -161,8 +168,9 @@ The contributions are:
     \item an analytical bound on achievable credit reclamation and on the
     resulting rate ceiling for competing streams
     (Propositions~\ref{prop:reclaim} and~\ref{prop:ceiling});
-    \item a receiver-side controller that adds backoff on queue age and
-    local-write stalls to growth-only autotuning;
+    \item a receiver-side policy that lowers the target of a stream that has
+    slowed, using the age of its buffered data and local-write stalls, on top
+    of growth-only autotuning;
     \item an open-source instrumented testbed and an evaluation of the
     controller against growth-only, fair-share, and occupancy-aware
     baselines, with ablations.
@@ -272,6 +280,16 @@ With QUIC-like monotonic absolute limits, neither synchronized replacement
 nor compulsory return is available, and an allocation decrease takes effect
 only through future replenishment and subsequent consumption.
 
+Multipath TCP shares one receive buffer among the subflows of a connection.
+\textcite{raiciu2012mptcp} show that a slow subflow can hold the trailing
+edge of that buffer and stall the fast ones, and add opportunistic
+retransmission and a penalty that halves the slow subflow's congestion window
+at most once per its RTT; on 1~Gbit/s and 100~Mbit/s paths regular MPTCP
+needed at least 2~MB of receive buffer to match TCP over the 1~Gbit/s link,
+and with both mechanisms it used both links with about 250~KB. The penalty acts on a sender's congestion window for subflows
+of one ordered byte stream; the streams of a tunnel are independent, and the
+receiver controls their credit.
+
 The same distinction appears in shared-memory packet switches.
 \textcite{choudhury1998dynamic} set each output queue's length threshold in
 proportion to the unused shared memory and block arrivals to a queue at or
@@ -338,11 +356,23 @@ cannot stall the others, and kept stream-level updates tied to reads
 Some implementations lower a window after growth. Quinn lets an application
 shrink a connection's receive window: the shrink is recorded as a debt that
 later releases repay before the connection limit grows again
-\parencite{quinn-proto}. xray-rust divides a 16~MiB receive budget among
-concurrent HTTP/3 download connections; a connection whose reader has fallen
-behind for four 64~KiB samples and two round trips is held to its share for
-future grants, credit already granted is never withdrawn, and the report
-measures memory and throughput \parencite{xray-rust}. Outside transports,
+\parencite{quinn-proto}. xray-rust divides a soft per-process target of
+16~MiB among concurrent HTTP/3 download connections; a connection whose
+reader has fallen behind for four 64~KiB samples and two round trips is held
+to its share for future grants, but never below what it read in those two
+round trips, and credit already granted is never withdrawn. A reader that
+stops altogether leaves the count after one to two seconds and keeps its
+credit, and new downloads start from the handshake window before their first
+sample; the project's report, which is not peer-reviewed, measures memory
+and throughput \parencite{xray-rust}.
+Multiplexers over TCP also lower stream windows. libcurl sets the local
+HTTP/2 window of a stream to zero when the application pauses it, and its
+maintainers note that credit advertised earlier can still arrive and must be
+buffered \parencite{curl-h2-pause}. multiplexd, in its opt-in automatic mode, derives every stream window
+from a BDP estimate for the receive direction and applies a smaller target
+only once a stream's buffered bytes plus its outstanding credit fit under it,
+so a peer is never held below what it was granted; an optional, soft
+memory-pressure setting scales new grants down \parencite{multiplexd-impl}. Outside transports,
 Hazelcast Jet sizes the receive window of its stream-processing edges from
 the receiver's event-processing rate, so the window shrinks and expands with
 that rate \parencite{gencer2021jet}.
@@ -356,9 +386,10 @@ can hurt interactive sessions.
 
 The best result in this theme is growth that tracks the BDP, from Dynamic
 Right-Sizing to the QUIC and yamux autotuners, which keep a grown target
-after the reader slows. Reductions appear in three forms: gRPC C-core lowers
-the initial window of all streams, Quinn lowers a whole-connection window,
-and xray-rust and Jet follow the reader's rate per connection or per edge.
+after the reader slows. Reductions appear in four forms: libcurl zeroes a
+stream's window on an explicit pause, gRPC C-core and multiplexd lower a
+target shared by all streams, Quinn lowers a whole-connection window, and
+xray-rust and Jet follow the reader's rate per connection or per edge.
 None of them bounds what a reduction can reclaim under monotone limits.
 
 \subsection{Multiplexed-Stream Flow Control and Its Performance}
@@ -404,6 +435,23 @@ characteristics in a controlled testbed to explain when multiplexing helps.
 These studies motivate fixed, reported parameters and controlled sweeps in
 the evaluation of this thesis.
 
+Tor carries the SOCKS streams of a user over circuits that share TLS
+connections between relays. Its original flow control gives each stream a
+fixed window of 500 cells inside a circuit window of 1000 cells by default,
+renewed by SENDME messages \parencite{tor-spec}. DefenestraTor evaluated two
+alternatives: a circuit window resized from SENDME round-trip times, halved
+when the RTT exceeded a threshold, and N23, a per-link credit scheme that
+bounds each circuit's queue at a relay; both act on circuits, and the
+evaluation used an emulated network \parencite{alsabah2011defenestrator}. With congestion
+control, Tor discards stream windows: an endpoint sends XOFF when a stream's
+delivery buffer exceeds a consensus threshold and XON, carrying a drain-rate estimate (zero meaning unlimited), once the
+buffer empties \parencite{tor-cc}. XOFF asks the sender
+to pause the stream; data already sent or queued before the sender acts on it
+still arrives, and Tor has no stream credit or fixed receive budget. Monotone
+credit, as in QUIC and this tunnel, has no such pause signal: data already
+authorized can still arrive. HTTP/2 can lower all stream windows together
+through \texttt{SETTINGS}, but not a single stream's.
+
 The best result in this theme is the evidence that one stream can monopolize
 a shared connection window \parencite{marx2020multiplexing}; the remedies
 proposed there cap or slow growth.
@@ -425,6 +473,11 @@ limited over 32.1\% of analyzed flow intervals \parencite{bauer2021scalable}.
 examined over one week in Google's deployment were limited by the client's
 receive window.
 
+In 2019, HTTP/2 implementations had to be patched against peers that grant
+HTTP/2 credit while leaving their TCP window closed, or that keep windows
+small across many streams, because servers buffered data they could not
+deliver until memory or CPU ran out \parencite{netflix2019http2}.
+
 Apart from the stack comparison of \textcite{zhang2024quic}, these results
 measure single TCP connections. Several attribute receiver
 limits to conservative buffer sizes, and none observes how a slowed stream's
@@ -437,10 +490,14 @@ whether they share a budget, whether a target can shrink, and whether
 granted credit can be revoked. In the QUIC rows the connection limit itself
 grows, and yamux has no connection-level limit; in this thesis the aggregate
 budget is fixed. Prior rows whose target can shrink either control a
-different resource, such as switch queues or sender socket buffers, revoke
-unused credit with the sender's cooperation, or act on a whole connection. No
-prior row lowers the target of one stream inside a connection under a fixed
-aggregate budget, and none bounds what such a reduction can reclaim.
+different resource, such as switch queues, sender socket buffers, or a
+subflow's congestion window, revoke unused credit with the sender's
+cooperation, stop a stream with a signal outside credit, as Tor's XOFF does,
+or act on a whole connection or on a target shared by all streams. Among
+credit-based designs with monotone limits, no prior row infers from a
+stream's own consumption that it has slowed and lowers that stream's target
+inside a connection under a fixed aggregate budget, and none bounds what such
+a reduction can reclaim.
 
 \begin{table}[!htbp]
 \caption{Comparison of Shared-Budget and Receive-Window Mechanisms}
@@ -542,6 +599,57 @@ aggregate budget, and none bounds what such a reduction can reclaim.
 \raggedright None published &
 \raggedright Shrinks only the target shared by all streams \tabularnewline
 \addlinespace
+\bottomrule
+\end{tabular}
+\end{singlespace}
+\end{table}
+
+\begin{table}[!htbp]
+\addtocounter{table}{-1}
+\caption{Comparison of Shared-Budget and Receive-Window Mechanisms (continued)}
+\centering
+\begin{singlespace}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}@{}}
+\toprule
+\raggedright\textbf{Work} &
+\raggedright\textbf{Layer} &
+\raggedright\textbf{Shared budget?} &
+\raggedright\textbf{Target can shrink?} &
+\raggedright\textbf{Granted credit revocable?} &
+\raggedright\textbf{Shrink or grow signal} &
+\raggedright\textbf{Evaluation data} &
+\raggedright\textbf{Limitation relevant here} \tabularnewline
+\midrule
+\raggedright Tor, SENDME\par\parencite{tor-spec} &
+\raggedright Tor stream in circuit &
+\raggedright Circuit window, 1000 cells &
+\raggedright No; fixed 500-cell stream window &
+\raggedright No &
+\raggedright None; fixed windows &
+\raggedright Deployed &
+\raggedright Fixed windows; no sizing \tabularnewline
+\addlinespace
+\raggedright Tor, XON/XOFF\par\parencite{tor-cc} &
+\raggedright Tor stream in circuit &
+\raggedright No fixed receive budget &
+\raggedright No stream window; XOFF pauses the stream &
+\raggedright N/A; XOFF asks the sender to pause &
+\raggedright Delivery buffer above a threshold; drain rate in XON &
+\raggedright Specification &
+\raggedright Relies on a stop signal that monotone credit lacks \tabularnewline
+\addlinespace
+\raggedright MPTCP\par\parencite{raiciu2012mptcp} &
+\raggedright TCP subflows &
+\raggedright Yes; one receive buffer &
+\raggedright Yes; slow subflow's congestion window halved &
+\raggedright N/A; sender congestion window &
+\raggedright Subflow holding the buffer's trailing edge &
+\raggedright Linux implementation; testbed &
+\raggedright One ordered byte stream; sender-side penalty \tabularnewline
+\addlinespace
 \raggedright Prades et al.\par\parencite{prades2015dynamic} &
 \raggedright HPC mailbox &
 \raggedright Yes; one mailbox &
@@ -562,12 +670,21 @@ aggregate budget, and none bounds what such a reduction can reclaim.
 \addlinespace
 \raggedright xray-rust\par\parencite{xray-rust} &
 \raggedright HTTP/3 download connections &
-\raggedright Yes; 16~MiB budget &
-\raggedright Yes; lagging readers held to a share &
+\raggedright Soft per-process target, 16~MiB &
+\raggedright Yes; lagging readers held to a share, not below two RTTs of reading &
 \raggedright No &
 \raggedright Reader behind for four 64~KiB samples and two RTTs &
 \raggedright Memory and throughput benchmark &
 \raggedright Per connection; no reclamation bound or interactive-latency measurement \tabularnewline
+\addlinespace
+\raggedright multiplexd\par\parencite{multiplexd-impl} &
+\raggedright TCP tunnel stream &
+\raggedright None at the receiver; a send-side session cap on unacknowledged bytes &
+\raggedright Yes; once buffered plus outstanding credit fits the new target &
+\raggedright No &
+\raggedright BDP estimate for the receive direction (opt-in); optional memory pressure &
+\raggedright None published &
+\raggedright Target shared by all streams; no per-stream slow-reader signal \tabularnewline
 \addlinespace
 \raggedright Lee and An\par\parencite{lee2022enhanced} &
 \raggedright QUIC stream &
@@ -592,8 +709,9 @@ aggregate budget, and none bounds what such a reduction can reclaim.
 \end{table}
 
 \begin{samepage}
-The closest mechanisms are xray-rust's lag-based budget across connections
-and Quinn's connection-window reduction; the closest per-stream design is
+The closest mechanisms are Tor's stream-level XOFF, xray-rust's lag-based
+target across connections, multiplexd's lazy reduction of a shared stream
+target, and Quinn's connection-window reduction; the closest per-stream design is
 rust-yamux's retained-maximum autotuner. This thesis examines a stream-local backoff extension driven by
 buffered-data age and local-write stalls after growth. The analytical model
 and controlled experiments characterize its credit recovery, competing
@@ -751,7 +869,11 @@ receiver advertises \(L_\Sigma'=C_\Sigma+M\) when
 report for the current limit is pending and at least \(Q\) bytes have been
 released since the previous connection grant. Without the second rule,
 payload buffered by slow streams can hold \(L_\Sigma-C_\Sigma\) above
-\(M/2\) and stall every stream until a slow reader releases data.
+\(M/2\) and stall every stream until a slow reader releases data. An
+earlier version of the receiver applied only the threshold rule, so one slow
+stream holding \(M/2\), or several slow streams holding it together, could
+stall the connection. Runs with that version are not pooled with later runs,
+and all measurements reported in this proposal use the corrected receiver.
 
 \subsection{Demand and Slow-Consumer Signals}
 
@@ -805,7 +927,11 @@ is reclaimed (Corollary~\ref{cor:reclaim}).
 
 \textbf{H4.} When there is no slow-consumer transition or no meaningful shared-budget contention, adaptive and growth-only have similar application-level performance.
 
-\textbf{H5}, for the trace-driven workload, is defined together with E4 once the usage dataset is settled.
+\textbf{H5.} On the application-driven workloads of E4, in runs where a
+recorded stream slows after growth and the budget is contended, adaptive
+backoff reduces the P95 latency of interactive SSH commands by at least 15\%
+relative to growth-only, and the goodput of streams that remain fast
+satisfies H3.
 
 \textbf{H6.} Adaptive outperforms the fair-share cap and occupancy-aware growth on at least one of the two objectives, aggregate goodput or P95 interactive latency, without being worse on the other.
 
@@ -945,7 +1071,7 @@ T_{\mathrm{regrow}}\approx N_{\mathrm{fast}}\sum_{k}
 \]
 summed over the windows from which growth is possible.
 Table~\ref{tab:regrow} evaluates the estimate on the 50~Mbit/s path with
-\(b\approx46.9\)~Mbit/s, the aggregate application goodput measured with four
+\(b\approx47.0\)~Mbit/s, the aggregate application goodput measured with four
 fast streams on that path; the BDP column uses the same payload rate.
 
 \begin{table}[!htbp]
@@ -960,10 +1086,10 @@ fast streams on that path; the BDP column uses the same payload rate.
 \textbf{Regrowth} & \textbf{In RTTs} & \textbf{One halving} \\
 \midrule
 20~ms & 115 & 512~KiB & 130~ms & 6.5 & 50~ms \\
-50~ms & 286 & 1~MiB & 400~ms & 8 & 100~ms \\
-80~ms & 458 & 1~MiB & 640~ms & 8 & 160~ms \\
-100~ms & 572 & 1~MiB & 800~ms & 8 & 200~ms \\
-200~ms & 1145 & 1~MiB & 1.6~s & 8 & 400~ms \\
+50~ms & 287 & 1~MiB & 400~ms & 8 & 100~ms \\
+80~ms & 459 & 1~MiB & 640~ms & 8 & 160~ms \\
+100~ms & 574 & 1~MiB & 800~ms & 8 & 200~ms \\
+200~ms & 1148 & 1~MiB & 1.6~s & 8 & 400~ms \\
 \bottomrule
 \end{tabular}
 \end{singlespace}
@@ -976,16 +1102,13 @@ about 50~ms rather than two RTTs. The margin is only about 3~KiB: a payload
 rate a few percent lower would stop growth at 256~KiB. A 512~KiB target
 leaves 240~KiB, more than the BDP, so demand reports stop and 1~MiB is not
 reached. At 50~ms a 512~KiB target also leaves 240~KiB, less than the
-286~KiB BDP, and its 272~KiB grant per RTT carries only 44.6~Mbit/s, below \(b\), so growth to 1~MiB
+287~KiB BDP, and its 272~KiB grant per RTT carries only 44.6~Mbit/s, below \(b\), so growth to 1~MiB
 continues although the target exceeds the BDP.
 
 The estimate assumes that SRTT equals the path RTT. Before the first
 RTT sample the controller uses an initial SRTT of 50~ms, which relaxes the
-epoch condition, and on an unshaped path the sender is not held back by a
-shaper: in the 20 repetitions of the LAN control in
-Table~\ref{tab:experiments}, the first stream reached 1~MiB in all 40
-growth-only and adaptive runs, in 29 of them before the
-first RTT sample. ``One halving'' is the recovery from half of the highest
+epoch condition on shorter paths, and an unshaped path does not hold the
+sender back, so growth there can be faster than the estimate. ``One halving'' is the recovery from half of the highest
 target, and ``Regrowth'' the recovery from \(W_{\min}\). The false-shrink
 experiment E9 measures both (Table~\ref{tab:matrix}).
 
@@ -1062,6 +1185,81 @@ because release also depends on the starting \(E_i\). Experiment E2
 therefore sets the same reader pacing for both policies and records, for each
 run, the release \(D(t)\), the starting \(E_i\), and the grants \(A(t)\).
 
+The bound is attained by the renewal rule of
+Section~\ref{sec:problem} once the target is lowered; growth-only cannot
+attain it when \(W_{\mathrm{new}}<W_{\mathrm{old}}/2-2Q\)
+(Corollary~\ref{cor:growth-only}).
+
+\begin{proposition}[Achievability]\label{prop:achieve}
+Let stream credit be renewed as in Section~\ref{sec:problem}: when
+\(L_i-b_i\) falls below half the cached target, the receiver refreshes the
+target and advertises \(L_i'=b_i+W_i\) if this raises the limit, where
+\(b_i=Q\lfloor C_i/Q\rfloor\). If the target is \(W_{\mathrm{new}}\) from
+\(t_0\) on and does not grow during the episode, then
+\(\mathcal R(t)=\min(K,D(t))\) for all \(t\ge0\).
+\end{proposition}
+
+\begin{proof}
+Because \(b_i\le C_i\), \(L_i-b_i\ge E_i\). Let \(t_1\) be the time of the
+first grant after \(t_0\). Before \(t_1\), \(A=0\) and
+\(E_i=E_0-D\). A grant raises the limit only if \(b_i+W_{\mathrm{new}}>L_i\),
+so \(E_0-D(t_1)\le L_i-b_i<W_{\mathrm{new}}\), that is, \(D(t_1)>K\). Hence
+\(A(t)=0\) whenever \(D(t)\le K\), and then \(\mathcal R(t)=D(t)\). Each
+grant sets \(L_i=b_i+W_{\mathrm{new}}\le C_i+W_{\mathrm{new}}\), and \(E_i\)
+only falls between grants, so \(E_i\le W_{\mathrm{new}}\) for \(t\ge t_1\),
+which gives \(D-A\ge K\) and \(\mathcal R(t)=K\). Rounding to \(Q\) only
+delays grants and does not change either case.
+\end{proof}
+
+\begin{corollary}[Growth-only]\label{cor:growth-only}
+Under growth-only the target stays at \(W_{\mathrm{old}}\). If renewal is
+evaluated after each release step and a step releases at most one frame of
+\(Q\) bytes, as in this tunnel, then
+\(E_i(t)>W_{\mathrm{old}}/2-2Q\) and
+\(\mathcal R(t)\le\min(K,\,E_0-W_{\mathrm{old}}/2+2Q)\).
+\end{corollary}
+
+\begin{proof}
+Between evaluations no grant is due, so \(L_i-b_i\ge W_{\mathrm{old}}/2\)
+before a step; a step raises \(C_i\) and \(b_i\) by at most \(Q\), and
+\(C_i-b_i<Q\), so \(E_i>W_{\mathrm{old}}/2-2Q\) until the evaluation that
+follows the step. A grant there sets \(E_i>W_{\mathrm{old}}-Q\).
+\end{proof}
+
+If \(E_0=W_{\mathrm{old}}=1\)~MiB, growth-only reclaims at most about half
+of the target, and only between grants: toward \(W_{\mathrm{new}}=64\)~KiB,
+backoff can reclaim \(K=960\)~KiB and growth-only at most 544~KiB. In the
+pilot, adaptive runs entered the first halving with \(E_0\) of 640--755~KiB,
+so \(K\) was 576--691~KiB, and in growth-only runs \(E_i\) stayed at or
+above 480~KiB after the slowdown, as the corollary requires.
+
+The controller does not set \(W_{\mathrm{new}}\) at once: it halves the
+target at most once per \(T_{\mathrm{slow}}\) while the slow signals
+persist, so \(h=\log_2(W_{\mathrm{old}}/W_{\mathrm{new}})\) halvings are
+needed. Before the
+final target is reached, grants at an intermediate target can add
+authorization, so Proposition~\ref{prop:achieve} applies only from the
+time \(t_h\) of the last halving, with \(E_i(t_h)\) in place of \(E_0\).
+A grant leaves at most the current target outstanding, and \(E_i\) only
+falls between grants, so
+\(E_i(t_h)\le\max(E_0-D(t_h),\,W_g)\), where \(W_g\) is the target at the
+last grant before \(t_h\); at a constant release rate \(r\), reclamation
+ends by \(t_h+(E_i(t_h)-W_{\mathrm{new}})/r\). For 1~MiB to 64~KiB, \(h=4\); in the
+pilot the four halvings took 1.4--1.5~s, at intervals of 0.46--0.50~s.
+\(T/\rho\), the time to release \(K_{\mathrm{ref}}\) at the rate observed in
+30--50~s, was 43--83~s in the partial regime (\(\rho=0.24\)--0.46) and
+2.9--3.3~s in the full-release regime (\(\rho=6.0\)--6.8). For a given
+reduction, \(K/r=(K/K_{\mathrm{ref}})\,T/\rho\). At the first halving
+\(E_i\) was 746--755~KiB in the partial runs and 640--643~KiB in the
+full-release runs, so \(K\) for a 64~KiB target was about 0.72 and 0.60 of
+\(K_{\mathrm{ref}}\), and \(K/r\) about 31--60~s and 1.8--2.0~s. In the
+full-release runs, \(E_i\) first reached 64~KiB 1.78--1.85~s after the first
+halving, before any new grant, and fell by exactly the released bytes; the
+halvings had ended earlier. In the pilot, release therefore set the
+reclamation time in both regimes. Whether the schedule delays reclamation at
+higher release rates is tested in E2, which records \(A(t)\) during the
+halvings.
+
 \subsection{Occupied Aggregate Credit and a Rate Ceiling}
 
 Define sent but unreleased payload as \(X_i=S_i-C_i\). The decomposition
@@ -1123,9 +1321,40 @@ ceiling. Reducing \(X_A\) to 64~KiB raises the credit term to approximately
 \(\tau\) exceeds about 168~ms, so through this term backoff can raise B's
 ceiling only on longer paths or under queueing delay; the 200~ms point of
 E3 lies in that range. Otherwise its effect on B passes through \(W_B\).
+
+Under load, \(\tau\) exceeds the base RTT. In the full-release window of
+the pilot (Section~\ref{sec:pilot}), the tunnel's PING round trip had a
+median of 153~ms under growth-only and 217~ms under adaptive; as an
+illustration, with \(X_A=1\)~MiB these give an aggregate-credit term of
+about 55 and 39~Mbit/s. \(X_A\) was smaller in the pilot: in 30--50~s the
+mean outstanding authorization of A, an upper bound on \(X_A\), was
+90--140~KiB under adaptive, with 26--67~KiB buffered, and under growth-only A's mean buffered data and
+outstanding authorization, lower and upper bounds, were about 670--690 and
+760--780~KiB. With each run's mean outstanding authorization and median
+round trip, the term was at least about 65~Mbit/s under both
+policies, above the path rate. The delay depends on the budget: payload admitted under \(M\)
+and not yet delivered waits in the bottleneck queue, which raises \(\tau\)
+and lowers \((M-X_A)/\tau\). Queued payload cannot exceed \(M\), so the
+added delay is at most about \(M/b\): about 360~ms for \(M=2\)~MiB at
+\(b\approx47\)~Mbit/s and about 90~ms for \(M=0.5\)~MiB, close to one BDP
+at 80~ms.
 \end{example}
 
-The controller and the two propositions predict when backoff can help: a
+The same loop links backoff to interactive latency. Every stream shares the
+carrier connection, so an SSH command waits behind the payload queued ahead
+of it. Allowance that backoff takes from A goes to the fast streams, and
+their additional queued payload raises \(\tau\) for every stream, SSH
+included. The model therefore predicts lower interactive latency where
+backoff removes credit waits of the interactive stream or reduces queued
+payload, and higher latency where the freed allowance adds queued payload.
+The full-release pilot regime is consistent with the second case:
+fast-stream release, the round trip, and median SSH latency all rose. This
+explanation remains a hypothesis; the pilot does not separate queueing from
+waits for aggregate credit (Section~\ref{sec:pilot}). With \(M\) near one BDP
+little payload can queue under either policy, so E3 also runs the 0.5~MiB
+budget and the one-BDP queue in the full-release regime.
+
+The controller and the propositions predict when backoff can help: a
 stalled reader releases nothing, and a slow but active reader returns credit
 no faster than it consumes.
 
@@ -1148,8 +1377,10 @@ The reclamation model guides the selection of reading rates. Experiments
 classify observed release over \([t_a,t_b]\), of length \(T=t_b-t_a\), using
 \[
 \rho=\frac{C_i(t_b)-C_i(t_a)}{K_{\mathrm{ref}}},\qquad
-K_{\mathrm{ref}}=W_{\max}-W_{\min}=960~\mathrm{KiB}.
+K_{\mathrm{ref}}=W_{\max}-W_{\min},
 \]
+which is 960~KiB at the reference configuration; each configuration uses
+its own \(W_{\max}\) and \(W_{\min}\).
 For constant release at rate \(r\), this becomes \(rT/K_{\mathrm{ref}}\).
 The common reference gives three release regimes:
 \begin{itemize}[noitemsep, topsep=0pt]
@@ -1172,9 +1403,9 @@ BDP, and the bottleneck is not expected to drop packets of the carrier TCP
 connection; qdisc drop counters are read immediately before and after the
 measured phase of each run.
 
-The queue still adds delay under load: in the 20 repetitions of the main
-mixed workload in Table~\ref{tab:experiments}, the median per-run SRTT was
-about 131~ms on the 80~ms path. Every logical stream shares the carrier
+The queue still adds delay under load: in the full-release pilot runs on
+the 80~ms path, the tunnel's PING round trip had a median of 153~ms under
+growth-only and 217~ms under adaptive. Every logical stream shares the carrier
 connection, so SSH commands wait in the same queue as bulk data. E3
 therefore includes a control point with the bottleneck queue limited to one
 BDP. Table~\ref{tab:experiments} lists the scenarios the
@@ -1345,12 +1576,18 @@ between 16~KiB reads (\(\rho=0\): no reads), with \(\rho\) measured per run;
 Growth-only, adaptive & 20 \tabularnewline
 \addlinespace
 E3 Mixed workload & RQ2 &
-Bulk, slowing download paced to a target \(0<\rho\le1\) with \(\rho\)
-measured per run, and SSH; RTT as in E1; \(M\in\{1,2,4\}\)~MiB; streams \(\in\{3,5,8\}\); bottleneck queue of 400~ms or one BDP at the reference configuration &
+Bulk, slowing download paced to a target \(0<\rho\le1\), and SSH; RTT as
+in E1; \(M\in\{0.5,1,2,4\}\)~MiB (0.5~MiB \(\approx\) one BDP at 80~ms,
+\(W_{\max}=M/2\)); streams \(\in\{3,5,8\}\); queue of 400~ms or one
+BDP at the reference; at \(\rho\approx6\), growth-only and adaptive only:
+the reference, the 0.5~MiB budget, and the one-BDP queue. Pacing is an
+absolute rate from the reference \(K_{\mathrm{ref}}\) &
 All baselines & 20 \tabularnewline
 \addlinespace
-E4 Trace replay & RQ2 &
-Recorded read-rate profiles; conditional on the usage dataset &
+E4 Application traces & RQ2 &
+Real clients through the tunnel: a DASH video player, a download into a
+rate-limited pipe, and a streaming gRPC client, each beside SSH and bulk;
+run live, and replayed from recorded release traces &
 All baselines & 10 \tabularnewline
 \addlinespace
 E5 No-contention control & RQ3 &
@@ -1370,7 +1607,8 @@ threshold; \(g\), \(s\), \(N_{\mathrm{fast}}\), \(W_{\min}\) &
 Adaptive & 10 \tabularnewline
 \addlinespace
 E8 Implementation anchor & External validity &
-quic-go or yamux default autotuning on the E3 reference workload &
+hashicorp/yamux with its default static stream window on the E3 reference
+workload; quic-go's default autotuning if time permits &
 Reference only & 10 \tabularnewline
 \addlinespace
 E9 False-shrink recovery & RQ3 &
@@ -1384,31 +1622,63 @@ Growth-only, adaptive & 10 \tabularnewline
 \end{singlespace}
 \end{table}
 
-E4 depends on whether a usage dataset is collected and is defined once that
-is settled. Without
-E4, the matrix amounts to about 2,800 runs of about 90~s each, roughly
-70 hours of testbed time.
+E4 replaces synthetic reader pacing with applications whose reading is
+set by their own logic: a video player that stops reading while its buffer
+is full, a download whose consumer is rate-limited, and a streaming client
+that processes messages at its own pace. Each application runs live under
+every policy. Because live reading also reacts to the policy, the release
+trace of each stream recorded under growth-only, the sequence of times and
+cumulative bytes accepted by the local socket, is also replayed as a reader
+schedule under every policy. The schedule fixes when the replay reader
+reads; the local socket can still accept bytes earlier, so the replay reader
+logs both its scheduled and its actual reads, and release is measured, not
+assumed. Every run logs, per stream, the receiver events already
+recorded (window updates, target changes with their reason,
+\texttt{STREAM\_BLOCKED} and \texttt{CONNECTION\_BLOCKED}), one release
+record per local write (time, stream, bytes, buffered bytes, and oldest
+buffered age), and application events: the player's buffer level and
+stalls, the download's bytes per second, and the client's message arrival
+times. Only timings and byte counts are kept, without payload. Analysis
+is per tunnel stream, since a player may open several connections, and a
+stream counts as slow only while data stays buffered at the receiver; a
+pause with no buffered data, such as a player between segment requests, is
+idle and falls under the idle reset. H5 is decided on E4 pairs with the rule
+of H2. The matrix amounts to about
+3,300 runs of about 90~s each, roughly 83 hours of testbed time.
 
 \textbf{Metrics.} Aggregate application goodput; fast-stream goodput; P50,
 P95, P99, and maximum SSH command latency; integrated commitment
 \(\int E\,dt\); receiver-observed credit wait, the time from a
-\texttt{STREAM\_BLOCKED} report at the receiver to the next window update,
-an approximation of the sender's blocked time; and Jain's
+\texttt{STREAM\_BLOCKED} report at the receiver to the next window update
+of that stream or of the connection, or to the stream's close; the sender sends \texttt{STREAM\_BLOCKED} when either the
+stream or the connection limit is exhausted, once per stream limit, so the
+metric misses repeated waits for aggregate credit at an unchanged stream
+limit, and sender-side logging of blocked time per stream and per limit is
+to be added; and Jain's
 fairness index across active streams. Occupied allowance \(\int X\,dt\)
 requires sender-side telemetry of \(S_i\), which is to be added.
 
 \textbf{Statistics.} Each configuration reports the median with a 95\%
 bootstrap confidence interval. Adaptive is compared with each baseline by a
-paired Wilcoxon signed-rank test over the 20 paired repetitions, using one
+paired Wilcoxon signed-rank test over the paired repetitions of each
+configuration (Table~\ref{tab:matrix}), using one
 value per run, such as the run's P95 SSH latency, with Holm correction for
-multiple comparisons. P99 is reported descriptively from SSH commands pooled
-across the repetitions of a configuration, at least 200 per policy, so that
-it is not the maximum.
+multiple comparisons. The SSH session sends its next command after a pause
+drawn uniformly from 100--200~ms. Commands run one after another, so a slow
+run starts fewer of them, and excluding runs by command count would remove
+the slowest runs. No run is excluded for that reason: the primary window of
+60~s is long enough for at least 100 command starts at a command latency of
+up to 0.4~s, unfinished commands are kept as censored under the rule below,
+and each run reports its number of starts. The commands carry well under
+1\% of the path capacity. P95 is computed per run, and P99 from the
+commands pooled across the repetitions of a configuration. Runs excluded by
+the validity checks are reported per policy and configuration.
 
-H2 is tested on E3 pairs in which the measured
-\(\rho\) of the slowing download lies in \((0,1]\) under both policies and
-the growth-only run records \texttt{CONNECTION\_BLOCKED} in the observation
-window, so that the budget is contended; excluded pairs are reported. For
+H2 is tested on E3 pairs whose configured reader pacing targets
+\(0<\rho\le1\) and whose growth-only run records
+\texttt{CONNECTION\_BLOCKED} in the observation window, so that the budget
+is contended; excluded pairs are reported. Measured \(\rho\) is reported for
+every run but not used to form pairs, because it depends on the policy. For
 each pair, the ratio of adaptive to growth-only P95 SSH latency is computed,
 and H2 holds if the upper bound of the 95\% bootstrap confidence interval of
 the median ratio is at most 0.85.
@@ -1436,7 +1706,7 @@ bottleneck as well as credit waits.
 
 \textbf{Own implementations.} The baselines are implemented in the same tunnel
 to hold transport, scheduling, and accounting fixed. E8 compares against a
-real implementation's default autotuning.
+real implementation's default flow control.
 
 \textbf{Release measurement.} Release counts bytes accepted by the local
 socket. Lab runs request 64~KiB socket buffers and the kernel reports
@@ -1446,14 +1716,15 @@ release slightly ahead of application reading.
 \textbf{Single host.} All processes run on one 2-vCPU lab host. Runs record CPU
 headroom and are excluded and repeated when it is exhausted.
 
-\subsection{Pilot Results}
+\subsection{Pilot Results}\label{sec:pilot}
 
 The pilot checks the testbed, not the hypotheses. It tests whether a
 transition reader grows to 1~MiB before it slows, whether the three release
-regimes can be produced, and whether the metrics are recorded. Each regime
-was run as three growth-only/adaptive pairs, which shows the mechanism but
-supports no statistical inference. All 24 runs, six calibration and eighteen
-pilot runs, passed the validity and runtime invariant checks.
+regimes can be produced, and whether the metrics are recorded. Each regime was run as three growth-only/adaptive pairs, so the results
+are descriptive: they give medians and ranges, without confidence intervals
+or tests. All 24 runs, six calibration and eighteen pilot runs, passed the
+validity and runtime invariant checks, so no run was excluded under either
+policy.
 
 Each pilot run lasted 60~s and carried a download with controlled reading
 (A), two fast downloads (F1 and F2), and a persistent SSH session:
@@ -1512,19 +1783,24 @@ measured until sender-side telemetry is added.
 \end{itemize}
 
 In the full-release window the tunnel's PING round trip had a median of
-217~ms under adaptive and 153~ms under growth-only, and the SSH stream's
-receiver-observed credit wait was zero under both policies. This is
-consistent with increased queueing on the shared path, where SSH data waits
-behind the downloads, whose release in this window rose from 39.4 to
-44.9~Mbit/s. The receiver-observed wait covers stream-level blocking only;
-waits for aggregate credit at the sender are not measured, and the runs
-recorded a median of 99 \texttt{CONNECTION\_BLOCKED} events under growth-only
-and 112 under adaptive in this window. The round trip grew less in the
-partial regime although release rose more there; the one-BDP queue point of
-E3 separates queueing at the bottleneck from credit effects.
+217~ms under adaptive and 153~ms under growth-only, and the downloads' release in this window rose from 39.4 to 44.9~Mbit/s.
+This is consistent with increased queueing on the shared path, where SSH
+data waits behind the downloads. Waits for aggregate credit are not
+excluded: the runs recorded a median of 99 \texttt{CONNECTION\_BLOCKED}
+events under growth-only and 112 under adaptive in this window, and the SSH
+stream's receiver-observed wait cannot show them. In every run that stream
+reported \texttt{STREAM\_BLOCKED} once, when SSH started about 5~s into the
+run, at its initial 64~KiB limit, although it delivered only about 12~KB in
+the whole run, so the connection limit was exhausted; its stream limit never changed afterwards, and later waits at
+the same limit produce no report. The round trip grew less in the
+partial regime although release rose more there. The one-BDP queue point of
+E3 tests sensitivity to the queue size; separating queueing from credit
+waits needs measurements of the bottleneck queue and of credit waits at the
+sender.
 
-Each observation window contained only 11--12 completed SSH commands, so its
-P95 and P99 equal the maximum. Tail latencies require the larger samples
+The pilot drew SSH pauses of 0.5--1.5~s, and each observation window
+contained only 11--12 completed SSH commands, so its P95 and P99 equal the
+maximum. Tail latencies require the larger samples
 planned for E3.
 
 The methodology defines what each experiment measures and how a hypothesis
