@@ -11,26 +11,18 @@ policies, built to study one problem:
 > budget when consumption rates change over time and granted credit cannot be
 > revoked?
 
-The formal statement and research questions RQ1–RQ3 are in
-[docs/PROPOSAL.md](docs/PROPOSAL.md) §4.
+The formal statement and research questions RQ1–RQ3 are in the thesis
+proposal, [docs/tex/main.tex](docs/tex/main.tex).
 
 Adaptive credit allocation and receive-window autotuning are established prior
 art. This study concerns backoff after a stream has grown and then becomes a
 poor consumer, while advertised credit cannot be revoked. Its primary baseline
-is `growth-only`; see
-[docs/PROPOSAL.md](docs/PROPOSAL.md) §6.
+is `growth-only`; the literature survey is in the proposal.
 
 | document | contents |
 | --- | --- |
-| [docs/PROPOSAL.md](docs/PROPOSAL.md) | the full research plan: question, hypotheses, algorithm, metrics, methodology, schedule |
-| [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | what is built, how it works and why it is built this way |
-| [docs/RESULTS.md](docs/RESULTS.md) | every measurement taken, and the boundary of what the evidence covers |
-| [docs/DEFECTS.md](docs/DEFECTS.md) | problems that changed the system, the experiment or a conclusion |
-| [docs/BIBLIOGRAPHY.md](docs/BIBLIOGRAPHY.md) | the sources behind every literature claim, and how far each is verified |
-| [docs/tex/main.tex](docs/tex/main.tex) | thesis proposal in IEEE style (`IEEEtran`, one column); `make latex` builds `docs/tex/build/main.pdf` (Tectonic and compatible Biber required; see [AGENTS.md](AGENTS.md)) |
-| [AGENTS.md](AGENTS.md) | rules and invariants for anyone, human or agent, changing the code |
-| [experiments/README.md](experiments/README.md) | testbed, network profiles and scenarios |
-| [experiments/analysis/README.md](experiments/analysis/README.md) | event log schema and the metrics derived from it |
+| [docs/tex/main.tex](docs/tex/main.tex) | thesis proposal in IEEE style (`IEEEtran`, one column); `make latex` builds `docs/tex/build/main.pdf` (requires Tectonic and a Biber version matching its biblatex) |
+| [docs/tex/references.bib](docs/tex/references.bib) | bibliography of the proposal |
 
 ## The problem
 
@@ -219,9 +211,9 @@ budget.
 
 ## Measurement
 
-`-events file.jsonl` writes every controller decision as one JSON object; see
-`experiments/analysis/README.md` for the fields and the metrics derived from
-them. `-status 1s` prints periodic snapshots of the receive state, the per
+`-events file.jsonl` writes every controller decision as one JSON object;
+`internal/telemetry/event.go` defines the fields, and `experiments/analysis/`
+derives the metrics from them. `-status 1s` prints periodic snapshots of the receive state, the per
 stream metrics and the control plane counters.
 
 Agent and gateway have independent receive budgets. A scenario that claims
