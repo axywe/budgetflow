@@ -39,3 +39,4 @@ __pycache__/
 
 /docs/*.md
 .DS_Store
+/AGENTS.md
